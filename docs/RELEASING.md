@@ -34,7 +34,7 @@ A persistent signing key is required so that future APKs can update an existing 
 Run in PowerShell with JDK 17 installed:
 
 ```powershell
-keytool -genkeypair -v -keystore "$HOME\androvanta-release.jks" -alias androvanta -keyalg RSA -keysize 4096 -validity 10000
+keytool -genkeypair -v -keystore "$HOME\androvanta-release.jks" -storetype JKS -alias androvanta -keyalg RSA -keysize 4096 -validity 10000
 ```
 
 Choose a strong keystore password. When keytool asks for the private-key password, press Enter to use the same password. In that case, the store and key password secrets will have the same value.
