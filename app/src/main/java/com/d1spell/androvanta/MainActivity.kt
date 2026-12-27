@@ -85,7 +85,7 @@ private enum class PackageFilter {
 class MainActivity : ComponentActivity() {
     override fun attachBaseContext(newBase: Context) {
         val language = AppPreferences.language(newBase)
-        val locale = language.localeTag?.let(Locale::forLanguageTag)
+        val locale = language.localeTag?.let { Locale.forLanguageTag(it) }
             ?: newBase.resources.configuration.locales[0]
         Locale.setDefault(locale)
 
