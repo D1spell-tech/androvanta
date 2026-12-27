@@ -167,7 +167,7 @@ object TuningEngine {
 
         val failure = writeAndVerifyAll(context, targets)
         if (failure != null) {
-            val rollbackOk = writeAndVerifyAll(currentValues) == null
+            val rollbackOk = writeAndVerifyAll(context, currentValues) == null
             return if (rollbackOk) {
                 failure
             } else {
