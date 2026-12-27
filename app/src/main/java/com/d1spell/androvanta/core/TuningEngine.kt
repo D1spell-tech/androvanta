@@ -20,6 +20,7 @@ enum class TuningResultCode {
     NO_RESTORE_POINT,
     ROOT_REQUIRED,
     READ_FAILED,
+    BATTERY_SAVER_CONFLICT,
     APPLY_FAILED,
     VERIFY_FAILED,
     ROLLBACK_FAILED,
@@ -51,6 +52,8 @@ object TuningEngine {
     private const val KEY_ACTIVE_PROFILE = "active_profile"
     private const val KEY_SNAPSHOT_PREFIX = "original_"
     private const val BATTERY_SAVER = "battery_saver"
+    private const val LOW_POWER_TRIGGER_LEVEL = "low_power_trigger_level"
+    private const val DYNAMIC_POWER_SAVINGS_ENABLED = "dynamic_power_savings_enabled"
     private const val UNSET = "__NULL__"
 
     private val animationKeys = listOf(
@@ -59,6 +62,10 @@ object TuningEngine {
         "animator_duration_scale"
     )
     private val trackedKeys = animationKeys + BATTERY_SAVER
+    private val readableGlobalKeys = animationKeys + setOf(
+        LOW_POWER_TRIGGER_LEVEL,
+        DYNAMIC_POWER_SAVINGS_ENABLED
+    )
     private val allowedAnimationScales = setOf("1.0", "0.5", "0.0")
 
     fun savedState(context: Context): SavedTuningState {
@@ -92,6 +99,9 @@ object TuningEngine {
 
         val prefs = preferences(context)
         val keys = trackedKeys.filter { prefs.contains(snapshotKey(it)) }
+        if (BATTERY_SAVER in keys) {
+            batterySaverGuard()?.let { return it }
+        }
         if (keys.isEmpty()) {
             return TuningOperationResult(TuningResultCode.NO_RESTORE_POINT)
         }
@@ -139,6 +149,10 @@ object TuningEngine {
     ): TuningOperationResult {
         if (RootAccess.probe() !is RootProbeResult.Granted) {
             return TuningOperationResult(TuningResultCode.ROOT_REQUIRED)
+        }
+
+        if (BATTERY_SAVER in targets) {
+            batterySaverGuard()?.let { return it }
         }
 
         val currentValues = readValues(context, targets.keys) ?: return TuningOperationResult(
@@ -214,7 +228,7 @@ object TuningEngine {
     }
 
     private fun readGlobalSetting(key: String): String? {
-        if (key !in animationKeys) return null
+        if (key !in readableGlobalKeys) return null
         val command = runRootCommand("settings get global $key") ?: return null
         if (command.exitCode != 0) return null
         val value = command.output.lineSequence().firstOrNull()?.trim().orEmpty()
@@ -225,6 +239,47 @@ object TuningEngine {
     private fun readBatterySaverMode(context: Context): String? {
         val powerManager = context.getSystemService(PowerManager::class.java) ?: return null
         return if (powerManager.isPowerSaveMode) "1" else "0"
+    }
+
+    /**
+     * Manually toggling Battery Saver while its automatic trigger is configured can
+     * snooze that automatic policy. Avoid changing that hidden state because it
+     * cannot be reliably reconstructed by a simple on/off restore point.
+     */
+    private fun batterySaverGuard(): TuningOperationResult? {
+        val triggerValue = readGlobalSetting(LOW_POWER_TRIGGER_LEVEL)
+            ?: return TuningOperationResult(
+                TuningResultCode.READ_FAILED,
+                "Could not inspect the automatic Battery Saver trigger. Nothing was changed."
+            )
+        val triggerLevel = if (triggerValue == UNSET) 0 else triggerValue.toIntOrNull()
+            ?: return TuningOperationResult(
+                TuningResultCode.READ_FAILED,
+                "The automatic Battery Saver trigger has an unreadable value. Nothing was changed."
+            )
+
+        val dynamicValue = readGlobalSetting(DYNAMIC_POWER_SAVINGS_ENABLED)
+            ?: return TuningOperationResult(
+                TuningResultCode.READ_FAILED,
+                "Could not inspect Dynamic Power Savings. Nothing was changed."
+            )
+        val dynamicEnabled = when (dynamicValue) {
+            "1", "true" -> true
+            "0", "false", UNSET -> false
+            else -> return TuningOperationResult(
+                TuningResultCode.READ_FAILED,
+                "Dynamic Power Savings has an unreadable value. Nothing was changed."
+            )
+        }
+
+        return if (triggerLevel > 0 || dynamicEnabled) {
+            TuningOperationResult(
+                TuningResultCode.BATTERY_SAVER_CONFLICT,
+                "Automatic Battery Saver or Dynamic Power Savings is configured. Disable that automatic mode in Android settings before applying or restoring this Battery Saver tweak."
+            )
+        } else {
+            null
+        }
     }
 
     private fun writeAndVerifyAll(context: Context, values: Map<String, String>): TuningOperationResult? {
