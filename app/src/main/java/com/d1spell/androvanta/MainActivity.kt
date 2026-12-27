@@ -157,7 +157,7 @@ private fun AndroVantaApp(
             try {
                 apps = inventory.scan()
             } catch (e: Exception) {
-                scanError = e.message ?: context.getString(R.string.package_scan_failed)
+                scanError = context.getString(R.string.package_scan_failed)
             } finally {
                 isScanning = false
             }
@@ -339,13 +339,6 @@ private fun OverviewScreen(
                         )
                     }
                     RootStatusPill(rootState)
-                }
-                if (rootState is RootProbeResult.Failed) {
-                    Text(
-                        rootState.message,
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall
-                    )
                 }
                 Button(
                     onClick = onCheckRoot,
