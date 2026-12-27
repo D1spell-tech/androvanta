@@ -142,7 +142,7 @@
     "commit": "61fda8ba7b07aff0fb1351e705455ae3961fb868",
     "commit_date": "2026-11-21",
     "license": "GPL-3.0",
-    "note": "Reference-only metadata. These upstream labels are not runtime actions and are not synonyms for Droid Tune's safe_to_remove / disable_only / critical policy.",
+    "note": "Reference-only metadata. These upstream labels are not runtime actions and are not synonyms for AndroVanta's safe_to_remove / disable_only / critical policy.",
     "package_removal_labels": {
       "com.miui.systemAdSolution": "Recommended",
       "com.miui.analytics": "Recommended",

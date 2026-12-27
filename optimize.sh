@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Droid Tune — обратимая оптимизация Android (ADB | Shizuku | Root)
+# AndroVanta — обратимая оптимизация Android (ADB | Shizuku | Root)
 # ./optimize.sh [diagnose|apply|restore <dir>] [флаги]
 set -u   # НЕ set -e: ошибки pm/appops логируем и продолжаем
 
@@ -53,7 +53,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 log "════════════════════════════════════════════════════════════════"
-log " Droid Tune · reversible Android optimizer"
+log " AndroVanta · reversible Android optimizer"
 log "════════════════════════════════════════════════════════════════"
 warn "Перед запуском сделайте резервную копию данных. Автор не несёт ответственности за возможные последствия."
 log "Никаких fastboot/flash/разделов/загрузчика. Только pm, appops, settings, cmd package."

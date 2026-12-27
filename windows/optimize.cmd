@@ -3,7 +3,7 @@ setlocal EnableExtensions EnableDelayedExpansion
 chcp 65001 >nul 2>&1
 cd /d "%~dp0.."
 set "ROOT_DIR=%CD%"
-title Droid Tune - Android optimizer (ADB)
+title AndroVanta - Android optimizer (ADB)
 
 set "ADB=adb.exe"
 set "SER="
@@ -41,7 +41,7 @@ exit /b 0
 
 :start
 echo ======================================================================
-echo  Xiaomi 14T / HyperOS 3 / Android 16 - reversible optimizer (ADB)
+echo  AndroVanta - reversible Android CLI (ADB)
 echo ======================================================================
 echo [WARN] Перед запуском сделайте резервную копию данных. Автор не несёт ответственности за возможные последствия.
 echo     Никаких fastboot/flash/разделов. Только pm, appops, settings.

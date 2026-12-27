@@ -1,10 +1,10 @@
-# Droid Tune
+# AndroVanta
 
 [English](README.md)
 
-[![CI](https://img.shields.io/github/actions/workflow/status/D1spell-tech/droid-tune/ci.yml?branch=main&label=CI)](https://github.com/D1spell-tech/droid-tune/actions/workflows/ci.yml) [![License](https://img.shields.io/github/license/D1spell-tech/droid-tune)](LICENSE) [![Android](https://img.shields.io/badge/Android-Termux-3DDC84?logo=android&logoColor=white)](https://termux.dev/) [![Bash](https://img.shields.io/badge/Bash-CLI-4EAA25?logo=gnubash&logoColor=white)](https://www.gnu.org/software/bash/) [![Windows](https://img.shields.io/badge/Windows-CMD-0078D4?logo=windows&logoColor=white)](https://learn.microsoft.com/windows-server/administration/windows-commands/windows-commands) [![Profile](https://img.shields.io/badge/profile-Xiaomi%2014T%20%7C%20HyperOS%203%20%7C%20Android%2016-FF6900)](registry/xiaomi14t_hyperos3.json)
+[![CLI CI](https://img.shields.io/github/actions/workflow/status/D1spell-tech/droid-tune/ci.yml?branch=main&label=CLI%20CI)](https://github.com/D1spell-tech/droid-tune/actions/workflows/ci.yml) [![Android CI](https://img.shields.io/github/actions/workflow/status/D1spell-tech/droid-tune/android.yml?branch=main&label=Android%20CI)](https://github.com/D1spell-tech/droid-tune/actions/workflows/android.yml) [![License](https://img.shields.io/github/license/D1spell-tech/droid-tune)](LICENSE) [![Android](https://img.shields.io/badge/Android-Termux-3DDC84?logo=android&logoColor=white)](https://termux.dev/) [![Bash](https://img.shields.io/badge/Bash-CLI-4EAA25?logo=gnubash&logoColor=white)](https://www.gnu.org/software/bash/) [![Windows](https://img.shields.io/badge/Windows-CMD-0078D4?logo=windows&logoColor=white)](https://learn.microsoft.com/windows-server/administration/windows-commands/windows-commands) [![Profile](https://img.shields.io/badge/profile-Xiaomi%2014T%20%7C%20HyperOS%203%20%7C%20Android%2016-FF6900)](registry/xiaomi14t_hyperos3.json)
 
-Droid Tune — экспериментальный набор инструментов для диагностики и настройки Android, ориентированный прежде всего на устройства Xiaomi с HyperOS. Основная логика написана на Bash; для Windows предусмотрена отдельная CMD-версия. Доступ к устройству осуществляется через ADB, Shizuku (rish) или root-shell.
+AndroVanta — проект для диагностики Android, debloat и настройки системы. Сейчас архитектура переводится на единый движок операций с проверкой возможностей устройства и двумя интерфейсами: Android-приложением и CLI для Termux, Linux, macOS и Windows. Существующие Bash- и Windows CMD-точки входа сохраняются; CLI использует ADB, Shizuku (rish) или root-shell.
 
 > **Текущий профиль:** Xiaomi 14T (degas), HyperOS 3, Android 16. Каталог пакетов не проверен как универсальный список debloat для всех устройств Xiaomi / Redmi / POCO.
 
@@ -17,21 +17,39 @@ Droid Tune — экспериментальный набор инструмен�
 - Восстановление из выбранного снимка.
 - Проверка фактического состояния через повторное чтение после изменений пакетов, AppOps и системных настроек; неподтверждённые операции считаются ошибками.
 - Restore проверяет итоговое состояние пакетов, AppOps и настроек и возвращает ненулевой код, если откат выполнен не полностью.
-- Режим предварительного просмотра (dry-run), необязательная настройка Private DNS, отключение mobile_data_always_on, компиляция приложений и управление overlay.
+- Режим предварительного просмотра (dry-run) и отдельные обратимые настройки, включая необязательные Private DNS и управление mobile_data_always_on.
 
-Droid Tune **не** прошивает устройство, не разблокирует загрузчик, не изменяет разделы и не использует Fastboot.
+Начальная версия Android-приложения работает **только на чтение**: показывает установленные пакеты, отдельно помечает защищённые системные компоненты и проверяет наличие root-доступа. Приложение пока не выполняет удаление пакетов, root/kernel-твики или systemless-удаление. CLI сохранён; его текущий профиль реального apply по-прежнему ограничен Xiaomi 14T / HyperOS 3 / Android 16.
+
+Проект **не** прошивает устройство, не разблокирует загрузчик, не изменяет разделы и не использует Fastboot.
+
+## Android-приложение (фундамент версии 0.1.0)
+
+В первой версии есть четыре раздела с оригинальным интерфейсом:
+
+- **Overview:** сведения об устройстве и проверка root-доступа без изменения системы.
+- **Packages:** список установленных приложений, поиск и фильтры User / System / Protected.
+- **Tuning:** заготовки профилей Balanced, Battery и Performance.
+- **History:** будущий журнал подтверждённых изменений и восстановления.
+
+В этой версии реальные операции чтения выполняются только в Overview и Packages. Tuning и History пока являются заготовками — до появления общего движка с планированием, проверкой результата и откатом. Приложение намеренно не предоставляет произвольное выполнение shell-команд и не записывает неподтверждённые kernel-параметры.
+
+Инструкция по сборке и выпуску находится в [docs/RELEASING.md](docs/RELEASING.md). Android workflow запускает lint, JVM-тесты и сборку APK. Публикация APK по тегу включается только после настройки постоянного release-keystore.
 
 ## Совместимость
 
 | Среда | Точка входа | Доступ |
 |---|---|---|
-| Android / Termux | optimize.sh | Shizuku (rish) или root |
+| Android-приложение | AndroVanta APK | В 0.1.0 — только чтение списка пакетов и проверка root |
+| Android / Termux | optimize.sh / androvanta | Shizuku (rish) или root |
 | Linux / macOS | optimize.sh | ADB |
-| Windows | windows/optimize.cmd | ADB |
+| Windows | windows/androvanta.cmd / windows/optimize.cmd | ADB |
 
 Перед реальным apply скрипт проверяет Xiaomi 14T (degas), Android 16 и HyperOS 3 с маркерами production-прошивки: бренд и fingerprint Xiaomi, build type user, release-keys и зелёный Verified Boot. Название HyperOS выводится только при прохождении этих проверок. Это локальные признаки совместимости, а не удалённая криптографическая аттестация от Xiaomi. Другие модели Xiaomi / Redmi / POCO не считаются автоматически совместимыми с каталогом пакетов. Флаг --allow-unsupported-device отключает защиту; использовать его следует только после проверки каждого действия для конкретной модели и прошивки. Команда diagnose остаётся доступной на неизвестных устройствах и не меняет настройки.
 
 ## Быстрый запуск
+
+Брендированные `androvanta` и `windows\androvanta.cmd` запускают сохранённые реализации `optimize.sh` и `windows\optimize.cmd`. Старые команды остаются рабочими для совместимости.
 
 Сначала клонируйте репозиторий и перейдите в его каталог:
 
@@ -52,15 +70,15 @@ cd droid-tune
 3. Выполните диагностику и предварительный просмотр:
 
    ```sh
-   chmod +x optimize.sh
-   ./optimize.sh diagnose
-   ./optimize.sh apply --dry-run
+   chmod +x optimize.sh androvanta
+   ./androvanta diagnose
+   ./androvanta apply --dry-run
    ```
 
 4. Изучите отчёт и список действий. Реальный apply запускайте только после проверки:
 
    ```sh
-   ./optimize.sh apply
+   ./androvanta apply
    ```
 
 Скрипт ищет rish в PATH, ~/rish, ~/bin/rish и $PREFIX/bin/rish. При необходимости используйте официальный [каталог rish проекта Shizuku](https://github.com/RikkaApps/Shizuku/tree/master/rish), а не сторонние зеркала.
@@ -68,10 +86,10 @@ cd droid-tune
 ### Root
 
 ```sh
-chmod +x optimize.sh
-./optimize.sh diagnose
-./optimize.sh apply --dry-run
-./optimize.sh apply
+chmod +x optimize.sh androvanta
+./androvanta diagnose
+./androvanta apply --dry-run
+./androvanta apply
 ```
 
 ### Linux / macOS с ADB
@@ -79,9 +97,9 @@ chmod +x optimize.sh
 Установите Android Platform Tools, включите USB-отладку и подтвердите RSA-отпечаток устройства:
 
 ```sh
-./optimize.sh diagnose
-./optimize.sh apply --dry-run
-./optimize.sh apply --serial=DEVICE_SERIAL
+./androvanta diagnose
+./androvanta apply --dry-run
+./androvanta apply --serial=DEVICE_SERIAL
 ```
 
 Вместо --serial можно задать переменную ADB_SERIAL. Проверка подключения использует тот же serial.
@@ -91,10 +109,10 @@ chmod +x optimize.sh
 Добавьте adb.exe в PATH либо поместите его в platform-tools в корне репозитория:
 
 ```bat
-windows\optimize.cmd diagnose
-windows\optimize.cmd apply --dry-run
-windows\optimize.cmd apply
-windows\optimize.cmd restore snapshots\SNAPSHOT_ID
+windows\androvanta.cmd diagnose
+windows\androvanta.cmd apply --dry-run
+windows\androvanta.cmd apply
+windows\androvanta.cmd restore snapshots\SNAPSHOT_ID
 ```
 
 Для выбора устройства задайте ADB_SERIAL. В Windows доступны ADB-режим, --dry-run, --dns HOST, --trim-caches, --disable-mobile-data-always-on и --allow-unsupported-device. Bash-опции --compile и --force-overlay-disable в CMD-версии не реализованы. Состояние app freezer только проверяется; автоматически оно не включается.
@@ -158,7 +176,9 @@ registry/                 Рабочий TSV-каталог и метаданн�
 snapshots/                Локальные снимки для отката (игнорируются Git)
 tests/                    Автономные регрессионные тесты
 windows/                  ADB для Windows и diagnostics.ps1
-optimize.sh               Точка входа Bash
+optimize.sh               Существующий Bash CLI
+androvanta                Брендированный алиас Bash CLI
+app/                      Android-приложение
 README.md / README.ru.md  Документация проекта
 ```
 
@@ -181,12 +201,15 @@ shellcheck --severity=error optimize.sh lib/*.sh tests/run.sh
 
 ## План развития
 
+Целевая архитектура общего движка описана в [docs/ENGINE_DESIGN.md](docs/ENGINE_DESIGN.md), а границы уже реализованного и запланированного — в [engine/README.md](engine/README.md). Документы отдельно обозначают функции, которые ещё не реализованы.
+
 Это направления дальнейшей разработки, а не уже реализованные функции:
 
-- Дополнительные профили устройств с явной совместимостью и оценкой риска.
-- Сравнение показателей до и после изменений при повторяемых условиях тестирования.
-- Более глубокая диагностика батареи, температуры и накопителя там, где устройство предоставляет надёжные данные.
-- Структурированный формат отчёта и расширение тестов для обеих точек входа.
+- Общий реестр операций, используемый Android-приложением и CLI.
+- Root-твики на основе обнаруженных возможностей с защитой от конфликтов с Power HAL, thermal-лимитами и неподдерживаемыми kernel-узлами.
+- Экран проверки точных изменений, рисков, требований, постоянства и способов отката до применения.
+- Журнал транзакций с проверкой каждого действия, undo и проверкой состояния после перезагрузки.
+- Повторяемые замеры «до/после» при одинаковых условиях.
 
 ## Поддержать разработку
 
@@ -194,15 +217,15 @@ shellcheck --severity=error optimize.sh lib/*.sh tests/run.sh
 
 ## Благодарности
 
-Проект реализован самостоятельно. На направление диагностики и исправления проблем повлияли идеи [android-doctor](https://github.com/knowamit/android-doctor).
+AndroVanta разрабатывается независимо. На направление проекта повлияли идеи, описанные в [docs/INSPIRATION.md](docs/INSPIRATION.md), включая [Universal Android Tune-Up](https://github.com/t8ja/universal-android-tuneup), [Prune](https://github.com/cyb3rl00m/prune-debloater) и [D-bloater](https://github.com/zennnez/D-bloater). Мы изучаем их подходы к обнаружению возможностей, планированию изменений, проверяемому откату и UX управления пакетами. Код и ресурсы D-bloater не копируются; сведения о лицензиях и атрибуции приведены отдельно.
 
-При составлении каталога пакетов мы сверяли идентификаторы с базой [Universal Android Debloater Next Generation (UAD-ng)](https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation), а именно с файлом [`resources/assets/uad_lists.json`](https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation/blob/61fda8ba7b07aff0fb1351e705455ae3961fb868/resources/assets/uad_lists.json) из зафиксированного коммита [`61fda8b`](https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation/commit/61fda8ba7b07aff0fb1351e705455ae3961fb868) от 21.11.2026. В той версии базы присутствуют 21 из 28 идентификаторов текущего `packages.tsv`; остальные позиции — дополнительные записи и алиасы профиля, которых в этом снимке UAD-ng нет. UAD-ng служит источником для сверки, но не является runtime-зависимостью; приложение UAD-ng в Droid Tune не включено.
+При составлении каталога пакетов мы сверяли идентификаторы с базой [Universal Android Debloater Next Generation (UAD-ng)](https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation), а именно с файлом [`resources/assets/uad_lists.json`](https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation/blob/61fda8ba7b07aff0fb1351e705455ae3961fb868/resources/assets/uad_lists.json) из зафиксированного коммита [`61fda8b`](https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation/commit/61fda8ba7b07aff0fb1351e705455ae3961fb868) от 21.11.2026. В той версии базы присутствуют 21 из 28 идентификаторов текущего `packages.tsv`; остальные позиции — дополнительные записи и алиасы профиля, которых в этом снимке UAD-ng нет. UAD-ng служит источником для сверки, но не является runtime-зависимостью; приложение UAD-ng в AndroVanta не включено.
 
-**Важно различать уровни риска:** категории UAD-ng (`Recommended`, `Advanced`, `Expert`, `Unsafe`) не равны действиям Droid Tune (`safe_to_remove`, `disable_only`, `critical`). Последние и защита критических пакетов — собственная политика Droid Tune. Категория UAD-ng сама по себе не означает, что пакет можно удалять на этом устройстве. В upstream-репозитории указана лицензия GPL-3.0; её текст сохранён в [`licenses/UAD-NG-GPL-3.0.txt`](licenses/UAD-NG-GPL-3.0.txt).
+**Важно различать уровни риска:** категории UAD-ng (`Recommended`, `Advanced`, `Expert`, `Unsafe`) не равны действиям AndroVanta (`safe_to_remove`, `disable_only`, `critical`). Последние и защита критических пакетов — собственная политика AndroVanta. Категория UAD-ng сама по себе не означает, что пакет можно удалять на этом устройстве. В upstream-репозитории указана лицензия GPL-3.0; её текст сохранён в [`licenses/UAD-NG-GPL-3.0.txt`](licenses/UAD-NG-GPL-3.0.txt).
 
 ## Лицензия
 
-Собственный код Droid Tune распространяется по GNU General Public License версии 3.0 (`GPL-3.0-only`). См. [LICENSE](LICENSE). Набор данных UAD-ng также распространяется по GPL-3.0; оригинальный текст лицензии источника сохранён отдельно в [licenses/UAD-NG-GPL-3.0.txt](licenses/UAD-NG-GPL-3.0.txt).
+Собственный код AndroVanta распространяется по GNU General Public License версии 3.0 (`GPL-3.0-only`). См. [LICENSE](LICENSE). Набор данных UAD-ng также распространяется по GPL-3.0; оригинальный текст лицензии источника сохранён отдельно в [licenses/UAD-NG-GPL-3.0.txt](licenses/UAD-NG-GPL-3.0.txt).
 
 ## Отказ от ответственности
 

@@ -6,3 +6,15 @@ platform-tools/
 *.log
 rish
 _github_output.md
+
+# Android / Gradle local state
+.gradle/
+**/build/
+local.properties
+.idea/
+
+# Release signing material must never enter Git
+*.jks
+*.keystore
+*.p12
+*.pfx

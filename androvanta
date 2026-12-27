@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Backwards-compatible branded entry point; optimize.sh remains supported.
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+exec "$ROOT/optimize.sh" "$@"
