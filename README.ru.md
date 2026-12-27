@@ -13,7 +13,7 @@
   <br />
   <a href="https://developer.android.com/guide/topics/manifest/uses-sdk-element"><img src="https://img.shields.io/badge/targetSdk-36-3DDC84.svg?logo=android&amp;logoColor=white" alt="Target SDK" /></a>
   <a href="https://developer.android.com/studio/releases/platforms"><img src="https://img.shields.io/badge/compileSdk-36-3DDC84.svg?logo=android&amp;logoColor=white" alt="Compile SDK" /></a>
-  <a href="#android-compatibility"><img src="https://img.shields.io/badge/ABI-Universal%20APK-blue.svg" alt="ABI" /></a>
+  <a href="https://github.com/D1spell-tech/androvanta#android-compatibility"><img src="https://img.shields.io/badge/ABI-Universal%20APK-blue.svg" alt="ABI" /></a>
   <a href="https://kotlinlang.org/"><img src="https://img.shields.io/badge/Kotlin-Android%20app-7F52FF.svg?logo=kotlin&amp;logoColor=white" alt="Kotlin" /></a>
   <a href="https://developer.android.com/compose"><img src="https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4.svg?logo=jetpackcompose&amp;logoColor=white" alt="Jetpack Compose" /></a>
   <a href="https://www.gnu.org/software/bash/"><img src="https://img.shields.io/badge/Bash-CLI-4EAA25.svg?logo=gnubash&amp;logoColor=white" alt="Bash" /></a>
