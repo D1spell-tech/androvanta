@@ -16,4 +16,4 @@ Never commit or publish:
 
 ## Scope
 
-Droid Tune is a local device-management utility. A successful diagnostic or rollback run is not a security audit and does not guarantee that the device is safe or correctly configured.
+AndroVanta is a local Android device-management utility. A successful diagnostic or rollback run is not a security audit and does not guarantee that the device is safe or correctly configured.
