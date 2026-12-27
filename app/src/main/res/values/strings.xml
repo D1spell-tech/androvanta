@@ -40,7 +40,10 @@
     <string name="filter_user">User</string>
     <string name="filter_system">System</string>
     <string name="filter_protected">Protected</string>
-    <string name="packages_count">%1$d packages</string>
+    <plurals name="packages_count">
+        <item quantity="one">%1$d package</item>
+        <item quantity="other">%1$d packages</item>
+    </plurals>
     <string name="rescan">Rescan</string>
     <string name="no_matching_packages">No matching packages</string>
     <string name="try_another_search">Try another search or filter.</string>
