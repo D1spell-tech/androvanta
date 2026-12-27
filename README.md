@@ -25,12 +25,15 @@ The project does **not** flash firmware, unlock the bootloader, write partitions
 
 ## Android app foundation (0.1.0)
 
-The initial APK provides an original four-section interface:
+The Android app has an original five-section interface:
 
 - **Overview:** device snapshot and read-only root access check.
 - **Packages:** installed package inventory, search and conservative User / System / Protected filters.
 - **Tuning:** planned Balanced, Battery and Performance profiles.
 - **History:** reserved for verified change transactions and restore.
+- **Settings:** English / Russian / system language, System / Light / Dark / AMOLED theme, and AndroVanta / Colorful / Material You accent palettes.
+
+Language and appearance choices are stored locally on the device. Material You uses Android dynamic wallpaper colors on Android 12 (API 31) and later; older versions fall back to the AndroVanta palette. The app icon is an adaptive vector mark built around an angular AndroVanta “A” and an upward accent.
 
 Only Overview and Packages perform device reads in this foundation build. Tuning and History are placeholders until the shared plan / verify / rollback engine is ready. This is intentional: a root-capable app should not expose generic shell execution or unreviewed kernel writes.
 

@@ -13,7 +13,7 @@ The long-term goal is one operation registry and one semantic safety contract. T
 
 | Area | Implemented now | Not implemented yet |
 |---|---|---|
-| Android app | Device snapshot, PackageManager inventory, conservative Protected / System / User labels, fixed root UID probe | Package mutations, generic shell execution, root/kernel tuning, persistent modules, transaction restore |
+| Android app | Device snapshot, PackageManager inventory, conservative Protected / System / User labels, fixed root UID probe, EN/RU/system language selection, persistent theme and accent preferences, adaptive launcher icon | Package mutations, generic shell execution, root/kernel tuning, persistent modules, transaction restore |
 | Bash CLI | Existing diagnostic engine, Xiaomi 14T compatibility gate, package/AppOps/settings snapshot and rollback, selected optional tweaks | Shared JSON operation registry; general OEM capability profiles |
 | Windows CLI | Existing ADB implementation, package/AppOps/settings snapshot and rollback, Windows diagnostics | Full parity with Bash optional features and shared operation engine |
 | Engine contract | Typed JSON schema, design document and safety requirements | Runtime validator, planners, executors, journal and shared client adapters |

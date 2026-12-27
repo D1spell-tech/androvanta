@@ -4,9 +4,13 @@ Notable project changes are recorded here.
 
 ## Unreleased
 
+- Added adaptive vector launcher branding with the AndroVanta A-mark and an upward accent.
+- Added English and Russian in-app localization, including a system-language option with a persisted app-specific override.
+- Added persistent System / Light / Dark / AMOLED themes and AndroVanta / Colorful / Material You palettes; Material You dynamic colors are enabled on Android 12+.
+
 - Started the AndroVanta rebrand while preserving the existing Bash and Windows CLI entry points.
 - Added an Android app foundation with read-only package inventory, conservative protected-package labels and a fixed root-access probe; no package or kernel mutations are enabled in the app yet.
-- Added an Android CI workflow for lint, JVM tests and APK build, plus a tag-triggered signed GitHub Release workflow.
+- Added an Android CI workflow for lint, JVM tests and APK build, plus automatic signed stable releases from successful main-branch builds.
 - Added the typed operation contract draft and centralized-engine design for capability probing, planning, verification, transaction journaling and rollback.
 - Added inspiration / attribution documentation for Universal Android Tune-Up, Prune and D-bloater; no D-bloater code or assets were copied.
 - Added opt-in `--disable-mobile-data-always-on` for Bash and Windows ADB; the original setting is captured and verified for restore.
