@@ -90,12 +90,13 @@
     <string name="tuning_result_no_restore">There is no saved restore point.</string>
     <string name="tuning_result_root_required">Grant root access in your root manager to apply system tweaks.</string>
     <string name="tuning_result_read_failed">Could not read the current settings. Nothing was changed.</string>
+    <string name="tuning_result_battery_saver_conflict">Automatic Battery Saver or Dynamic Power Savings is configured. Disable the automatic mode in Android settings before applying or restoring the Battery Saver tweak.</string>
     <string name="tuning_result_apply_failed">Android rejected a setting change.</string>
     <string name="tuning_result_verify_failed">The changed value did not match the requested value.</string>
     <string name="tuning_result_rollback_failed">A failure occurred and automatic rollback could not be fully verified. Use Restore and inspect the device.</string>
     <string name="tuning_result_storage_failed">The local restore point could not be saved or updated.</string>
     <string name="restore_point_available">A local restore point is saved for the modified settings.</string>
-    <string name="tuning_safety_note">The Performance profile only removes UI animation delays; it does not increase processor or graphics clocks. Battery Saver is Android’s own power mode and may limit background activity. Restore returns the settings captured by AndroVanta, not later manual changes.</string>
+    <string name="tuning_safety_note">The Performance profile only removes UI animation delays; it does not increase processor or graphics clocks. Battery Saver is Android’s own power mode and may limit background activity. AndroVanta refuses to toggle it while an automatic trigger or Dynamic Power Savings is configured, because doing so can snooze an automatic policy. Restore returns the settings captured by AndroVanta, not later manual changes.</string>
     <string name="safety_rule">Safety: only the three global UI animation scales and Android Battery Saver are modified. Every changed value is saved locally, applied through an allowlisted root operation and read back for verification. No package is disabled; CPU/GPU clocks, voltage, thermal limits and Power HAL settings are not touched.</string>
     <string name="change_history">Change history</string>
     <string name="no_changes_applied">No AndroVanta system tweaks have been applied.</string>
