@@ -1,0 +1,94 @@
+name: Update downloads badge
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - ".github/badges/downloads.svg"
+  release:
+    types: [published]
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: downloads-badge
+  cancel-in-progress: true
+
+jobs:
+  update:
+    name: Refresh total release downloads
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Calculate total downloads across releases
+        id: count
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          downloads="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/releases?per_page=100" --jq '.[].assets[].download_count' | awk '{ total += $1 } END { printf "%.0f", total }')"
+          [[ "$downloads" =~ ^[0-9]+$ ]]
+
+          echo "downloads=$downloads" >> "$GITHUB_OUTPUT"
+          echo "Total release asset downloads: $downloads"
+
+      - name: Generate the self-hosted SVG badge
+        env:
+          DOWNLOADS: ${{ steps.count.outputs.downloads }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$DOWNLOADS" =~ ^[0-9]+$ ]]
+
+          label_width=66
+          value_width=$(( ${#DOWNLOADS} * 7 + 12 ))
+          badge_width=$(( label_width + value_width ))
+          mkdir -p .github/badges
+
+          cat > .github/badges/downloads.svg <<SVG
+          <svg xmlns="http://www.w3.org/2000/svg" width="$badge_width" height="20" role="img" aria-label="downloads: $DOWNLOADS">
+            <title>Downloads: $DOWNLOADS</title>
+            <linearGradient id="s" x2="0" y2="100%">
+              <stop offset="0" stop-color="#fff" stop-opacity=".1"/>
+              <stop offset="1" stop-opacity=".1"/>
+            </linearGradient>
+            <clipPath id="r">
+              <rect width="$badge_width" height="20" rx="3"/>
+            </clipPath>
+            <g clip-path="url(#r)">
+              <rect width="$label_width" height="20" fill="#555"/>
+              <rect x="$label_width" width="$value_width" height="20" fill="#007ec6"/>
+              <rect width="$badge_width" height="20" fill="url(#s)"/>
+            </g>
+            <g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="11">
+              <text x="$(( label_width / 2 ))" y="14">downloads</text>
+              <text x="$(( label_width + value_width / 2 ))" y="14">$DOWNLOADS</text>
+            </g>
+          </svg>
+          SVG
+
+      - name: Commit badge when the count changes
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .github/badges/downloads.svg
+
+          if git diff --cached --quiet; then
+            echo "Downloads badge is already up to date."
+            exit 0
+          fi
+
+          git commit -m "Update total downloads badge"
+          git push origin HEAD:main
