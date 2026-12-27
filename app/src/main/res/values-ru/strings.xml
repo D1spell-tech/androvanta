@@ -40,7 +40,12 @@
     <string name="filter_user">Пользовательские</string>
     <string name="filter_system">Системные</string>
     <string name="filter_protected">Защищённые</string>
-    <string name="packages_count">%1$d пакетов</string>
+    <plurals name="packages_count">
+        <item quantity="one">%1$d пакет</item>
+        <item quantity="few">%1$d пакета</item>
+        <item quantity="many">%1$d пакетов</item>
+        <item quantity="other">%1$d пакета</item>
+    </plurals>
     <string name="rescan">Повторить</string>
     <string name="no_matching_packages">Подходящие пакеты не найдены</string>
     <string name="try_another_search">Измени поисковый запрос или фильтр.</string>
