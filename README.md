@@ -43,7 +43,7 @@ Build and test instructions are in [docs/RELEASING.md](docs/RELEASING.md). The A
 | Android app | AndroVanta APK | Read-only inventory in 0.1.0; root check only |
 | Android / Termux | optimize.sh / androvanta | Shizuku (rish) or root |
 | Linux / macOS | optimize.sh | ADB |
-| Windows | windows/optimize.cmd | ADB |
+| Windows | windows/androvanta.cmd / windows/optimize.cmd | ADB |
 
 A real apply is gated to Xiaomi 14T (degas), Android 16 and HyperOS 3 with official-build markers: Xiaomi brand/fingerprint, user build, release-keys and green Verified Boot. The version is labelled HyperOS only when these markers pass. These local properties are a cautious compatibility signal, not remote cryptographic attestation from Xiaomi. Other Xiaomi / Redmi / POCO models are not implicitly supported by this package list. --allow-unsupported-device bypasses the gate; use it only after reviewing every package action for that model and ROM. Diagnose remains read-only on unrecognised devices.
 
@@ -68,7 +68,7 @@ cd droid-tune
 3. Run a read-only diagnosis and preview:
 
    ```sh
-   chmod +x optimize.sh
+   chmod +x optimize.sh androvanta
    ./optimize.sh diagnose
    ./optimize.sh apply --dry-run
    ```
@@ -84,7 +84,7 @@ The script looks for rish in PATH, ~/rish, ~/bin/rish and $PREFIX/bin/rish. If n
 ### Root
 
 ```sh
-chmod +x optimize.sh
+chmod +x optimize.sh androvanta
 ./optimize.sh diagnose
 ./optimize.sh apply --dry-run
 ./optimize.sh apply
@@ -107,6 +107,7 @@ ADB_SERIAL can be used instead of --serial. The connection check uses the select
 Add adb.exe to PATH, or place it in platform-tools under the repository root:
 
 ```bat
+windows\androvanta.cmd diagnose
 windows\optimize.cmd diagnose
 windows\optimize.cmd apply --dry-run
 windows\optimize.cmd apply
