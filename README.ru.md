@@ -19,6 +19,7 @@
   <a href="https://www.gnu.org/software/bash/"><img src="https://img.shields.io/badge/Bash-CLI-4EAA25.svg?logo=gnubash&amp;logoColor=white" alt="Bash" /></a>
   <a href="https://learn.microsoft.com/windows-server/administration/windows-commands/windows-commands"><img src="https://img.shields.io/badge/Windows-CMD-0078D4.svg?logo=windows&amp;logoColor=white" alt="Windows" /></a>
 </p>
+
 AndroVanta — проект для диагностики Android, debloat и настройки системы. Сейчас архитектура переводится на единый движок операций с проверкой возможностей устройства и двумя интерфейсами: Android-приложением и CLI для Termux, Linux, macOS и Windows. Существующие Bash- и Windows CMD-точки входа сохраняются; CLI использует ADB, Shizuku (rish) или root-shell.
 
 > **Текущий профиль:** Xiaomi 14T (degas), HyperOS 3, Android 16. Каталог пакетов не проверен как универсальный список debloat для всех устройств Xiaomi / Redmi / POCO.
