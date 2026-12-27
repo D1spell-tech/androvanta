@@ -28,6 +28,12 @@ On Windows PowerShell, encode the keystore with:
 
 The same keystore must be kept for every future release. Losing it prevents publishing an APK that can update an existing installation under the same application ID.
 
+## Package visibility
+
+The package inventory uses Android's `QUERY_ALL_PACKAGES` permission because a debloating / device-management tool needs to review the full installed-app list, not only a fixed set of declared packages. The current app processes this inventory locally; it does not declare the INTERNET permission or upload package data.
+
+The GitHub APK is intended for direct distribution. A future Google Play release would require a Play Console permissions declaration and review for this restricted permission. Approval is not guaranteed; do not publish to Play until the use is accepted. See [Google Play's QUERY_ALL_PACKAGES policy](https://support.google.com/googleplay/android-developer/answer/10158779?hl=en).
+
 ## Publish
 
 1. Update `versionCode` and `versionName` in `app/build.gradle.kts`.
