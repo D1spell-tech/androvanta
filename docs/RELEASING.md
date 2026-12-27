@@ -105,7 +105,7 @@ The GitHub APK is intended for direct distribution. A future Google Play release
 
 ## Local build
 
-Install JDK 17, Android SDK Platform 36 and Gradle 8.13. Then run:
+Install JDK 17, Android SDK Platform 36 and Gradle 8.14.9. Then run:
 
 ```sh
 gradle --no-daemon :app:lintDebug :app:testDebugUnitTest :app:assembleRelease
