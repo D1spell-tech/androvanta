@@ -13,7 +13,11 @@ data class DeviceIdentity(
             val marketName = listOf(
                 "ro.product.marketname",
                 "ro.product.vendor.marketname",
-                "ro.product.odm.marketname"
+                "ro.product.odm.marketname",
+                "ro.vivo.market.name",
+                "ro.oppo.market.name",
+                "ro.vendor.oplus.market.enname",
+                "ro.vendor.oplus.market.name"
             ).firstNotNullOfOrNull(::readProperty)
 
             val manufacturer = Build.MANUFACTURER
