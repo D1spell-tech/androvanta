@@ -1,4 +1,4 @@
-# Support Droid Tune / Поддержать Droid Tune
+# Support AndroVanta / Поддержать AndroVanta
 
 ## Cryptocurrency contributions
 
