@@ -1,76 +1,134 @@
-# Architecture
+# AndroVanta architecture
 
-## Project goals
+## Product shape
 
-Droid Tune is a local Android inspection and tuning utility. Its current design favours a small shell-based runtime, explicit package actions, local snapshots and a manual review step before device changes.
+AndroVanta is intended to provide two clients over one typed operation model:
 
-The project has two entry points:
+- **Android app** — native interface for device inventory, compatibility, planning, execution and restore.
+- **CLI** — Bash on Termux / Linux / macOS and a Windows ADB entry point.
 
-- optimize.sh — primary Bash CLI for Termux, Linux and macOS.
-- windows/optimize.cmd — Windows ADB implementation.
+The long-term goal is one operation registry and one semantic safety contract. The current implementation is still transitional: Bash and Windows remain separate executors, while the Android app has a read-only foundation. The operation schema is a draft contract and is not yet consumed by the device executors.
 
-They share the package catalogue and snapshot file conventions, but are separate implementations. Changes to shared behaviour should be reflected in both.
+## Current implementation
 
-## Runtime flow
+| Area | Implemented now | Not implemented yet |
+|---|---|---|
+| Android app | Device snapshot, PackageManager inventory, conservative Protected / System / User labels, fixed root UID probe | Package mutations, generic shell execution, root/kernel tuning, persistent modules, transaction restore |
+| Bash CLI | Existing diagnostic engine, Xiaomi 14T compatibility gate, package/AppOps/settings snapshot and rollback, selected optional tweaks | Shared JSON operation registry; general OEM capability profiles |
+| Windows CLI | Existing ADB implementation, package/AppOps/settings snapshot and rollback, Windows diagnostics | Full parity with Bash optional features and shared operation engine |
+| Engine contract | Typed JSON schema, design document and safety requirements | Runtime validator, planners, executors, journal and shared client adapters |
+| Android release | Gradle Android application module and CI / signed tag-release workflow | A published APK; this requires CI to pass and the permanent signing keystore secrets to be configured |
 
-```text
-CLI arguments
-    |
-    v
-Transport selection (ADB / Shizuku rish / root)
-    |
-    v
-Read-only diagnostics
-    |
-    +---- diagnose --------------------> report and exit
-    |
-    v
-Compatibility gate (apply only)
-    |
-    v
-Snapshot original package / AppOps / settings state
-    |
-    v
-Apply catalogue actions and selected settings
-    |
-    v
-Summary + snapshot path + restore command
-```
+## Runtime target
 
-restore selects a previously created snapshot and uses the stored original values. It does not rerun the optimisation catalogue.
+Device identity + capability probe
+    -> OEM / kernel integration registry
+    -> operation catalogue + device applicability
+    -> reviewable change plan
+    -> explicit user approval
+    -> transaction executor (Root / Shizuku / ADB)
+    -> read-back verification
+    -> journal + rollback actions
+    -> post-reboot drift check
 
-The assessment module reads only existing diagnostic files. It writes assessment.txt plus local history.csv and history_summary.txt; it never changes device state.
+Android UI and CLI clients should call the same planner and semantic operation model. The transport is an implementation detail; a UI action and a CLI command must not create different safety rules for the same operation.
 
-## Bash modules
+## Operation lifecycle
 
-| File | Responsibility |
+Every state-changing operation must define:
+
+1. Stable operation ID, explanation and affected subsystem.
+2. Required access tier and detected device capabilities.
+3. Read-only precondition probe.
+4. Captured original value, persisted before any write.
+5. Risk level, warnings, dependencies and user confirmation policy.
+6. Apply handler selected from a closed executor allowlist.
+7. Read-back verification with an explicit expected result.
+8. Rollback handler derived from the recorded original value.
+9. Persistence type (runtime, Android settings, boot module or non-persistent).
+10. A post-reboot verification rule for persistent changes.
+
+An operation is not successful because the shell command returned exit code 0. It is successful only when the observed state matches the expected state. A failed prerequisite blocks dependent operations. An unavailable or unreadable capability is never interpreted as a zero value or as permission to guess a path.
+
+See engine/README.md and engine/operation.schema.json.
+
+## Device and OEM capability model
+
+The engine should record evidence, not infer write permission from a device name alone:
+
+- manufacturer, model, codename, Android release, build fingerprint, kernel release and verified boot markers;
+- SoC identity, CPU topology and every CPU frequency policy;
+- available governors, governor attributes, EAS and scheduler interfaces;
+- vendor CPU hotplug controllers such as MediaTek HPS or Qualcomm core_ctl;
+- RAM totals, available memory, PSI and MGLRU support;
+- ZRAM algorithm, size, backing device, compression information and swap usage;
+- block devices, storage type, queue scheduler and queue attributes;
+- thermal zones and Android Thermal HAL sensors;
+- Power HAL / libperfmgr ownership where the active configuration can be inspected;
+- transport privilege and read/write/verify capability for each operation.
+
+OEM integrations supply detection metadata, compatibility notes and known quirks. A device profile may narrow applicability but must never override a hard safety boundary.
+
+## Root tuning policy
+
+Initial root-tuning domains for investigation:
+
+| Domain | Candidate controls | Required guard |
+|---|---|---|
+| Memory | ZRAM algorithm, swappiness, page-cluster, PSI/MGLRU | Detect swap use, backing device, RAM headroom and kernel support first |
+| Storage I/O | Read-ahead, queue scheduler and queue flags | Skip virtual, boot, encrypted device-mapper and vendor-managed devices |
+| CPU scheduling | Existing governor parameters, EAS and uclamp capabilities | Do not force a different governor by default; avoid Power HAL conflicts |
+| Background work | AppOps, exemptions and job policy | Preserve notifications, accessibility, input methods and user-selected apps |
+| Display | Animation scales and refresh-rate policy | Preserve explicit user preferences and verify on target build |
+| Network | Mobile-data always-on and background scanning | Opt-in only; document connectivity and battery trade-offs |
+
+These are research areas, not universally approved settings. Per-device evidence and repeatable benchmarks are required before an operation can become a default profile action.
+
+## Non-negotiable safety boundaries
+
+The shared engine must:
+
+- refuse writes to thermal trip points, cooling-device limits, voltage tables and overclock controls;
+- refuse writes to paths identified as owned by the active Power HAL;
+- never write directly to /system, /vendor, /product or /odm;
+- avoid boot-critical scheduler, storage or memory nodes without a device-specific tested profile;
+- check available memory before any operation that changes live swap or ZRAM state;
+- journal the original value before the first write and never overwrite it later in the same transaction;
+- verify each write by reading the same target back;
+- abort dependent operations if a prerequisite fails;
+- offer rollback and explain when rollback requires a reboot;
+- keep a read-only mode available for unknown devices or unverified capabilities;
+- use only fixed executor implementations; profile data and AI-generated suggestions are data, never shell programs.
+
+A root grant is authority, not proof that a particular tweak is supported or safe.
+
+## Android application modules (target)
+
+| Module | Responsibility |
 |---|---|
-| optimize.sh | Argument parsing, top-level workflow, summary and compatibility gate. |
-| lib/common.sh | Logging, input validation, transport discovery, remote command execution and ADB device selection. |
-| lib/diagnostics.sh | Read-only device properties, official-build markers, battery / CPU / memory / thermal / storage probes, package inventory and recommendations. |
-| lib/assessment.sh | Data-coverage-aware heuristic assessment and local history statistics built only from available diagnostic fields. |
-| lib/actions.sh | Critical-package guard, catalogue parsing, package actions, background AppOps and optional tweaks. |
-| lib/snapshot.sh | Snapshot creation, original-state capture and rollback. |
+| Device probe | Device identity, capabilities, sensors, access tiers and OEM facts |
+| Package intelligence | Package source, purpose, dependencies, risk and protected components |
+| Planner | Typed change objects, previews, dependency order and confirmations |
+| Executor | Root / Shizuku / ADB transport, before-state capture and read-back verification |
+| Journal | Per-operation history, undo data, boot identity and restore status |
+| Profiles | Balanced, Battery and Performance policies expressed as constraints |
+| Measurement | Controlled before/after snapshots and drift reports |
+| UI | Overview, Packages, Tuning, Review, Execution, History and Restore |
 
-## Windows entry point
+The current app implements only the read-only Overview and Packages foundations. Tuning and History are placeholders until their services exist.
 
-windows/optimize.cmd implements the ADB route for Windows. It reads the same registry/packages.tsv, captures the diagnostic source files and calls windows/diagnostics.ps1 to produce assessment.txt and local history statistics. It offers diagnose, apply, restore and --dry-run.
+## CLI compatibility
 
-The CMD script is not a wrapper around Bash. It is a second implementation, so parity must be verified explicitly. Options implemented only by Bash are identified in the README.
+The existing command paths remain available:
 
-## Data and generated files
+- optimize.sh — existing Bash CLI.
+- windows/optimize.cmd — existing Windows ADB CLI.
+- androvanta and windows/androvanta.cmd — branded entry-point aliases.
 
-- registry/packages.tsv is the runtime package catalogue.
-- registry/xiaomi14t_hyperos3.json contains descriptive metadata for the named profile.
-- diagnostics/ contains raw read-only measurements and assessment.txt. Unreadable vendor sysfs nodes remain unavailable.
-- windows/diagnostics.ps1 mirrors the Bash assessment and history summary for the Windows entry point.
-- docs/ASSESSMENT.md documents score weights, data coverage and interpretation limits.
-- snapshots/ contains rollback data.
+The current CLI package catalogue and apply guard are still Xiaomi 14T / HyperOS 3 / Android 16 specific. The new name does not make that package profile universal. The Windows and Bash executors are separate implementations today and require explicit parity testing.
 
-Generated diagnostics and snapshots are ignored by Git. They may contain device-specific information and should not be committed or shared without review.
+## Measurement protocol
 
-## Reversibility boundary
+A benchmark comparison is valid only when before and after runs use the same test protocol. Capture screen state, power-save state, Doze state, battery level, temperature, uptime, charging state and foreground activity. Never compare a clean overnight idle interval with an actively used session.
 
-The snapshot stores only the state the project explicitly captures: package installation / enabled state, recorded AppOps modes and selected settings. It is not a complete Android backup.
-
-Cache trimming discards recreatable cache contents; package compilation changes generated optimisation artefacts. Neither is reconstructed by restore. Any new device mutation must be classified as reversible or non-reversible in the documentation and should capture its original value before changing it whenever restoration is technically possible.
+Reports must distinguish measured values, unavailable values and heuristic estimates. A health score is not a benchmark and must never be presented as proof of longer battery life.
