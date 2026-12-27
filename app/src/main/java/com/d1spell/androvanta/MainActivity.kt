@@ -786,14 +786,13 @@ private fun TuningScreen(
                 TuningResultCode.ROLLBACK_FAILED -> R.string.tuning_result_rollback_failed
                 TuningResultCode.STORAGE_FAILED -> R.string.tuning_result_storage_failed
             }
+            val resultText = stringResource(resultResource)
+            val resultMessage = result.detail
+                ?.takeIf { it.isNotBlank() }
+                ?.let { "$resultText\n$it" }
+                ?: resultText
             Text(
-                buildString {
-                    append(stringResource(resultResource))
-                    result.detail?.takeIf { it.isNotBlank() }?.let {
-                        append("\n")
-                        append(it)
-                    }
-                },
+                resultMessage,
                 color = if (result.succeeded) MaterialTheme.colorScheme.primary
                     else MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodySmall
