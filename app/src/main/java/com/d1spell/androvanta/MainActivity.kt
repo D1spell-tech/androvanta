@@ -158,7 +158,7 @@ private fun AndroVantaApp(
             scanError = null
             try {
                 apps = inventory.scan()
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 scanError = context.getString(R.string.package_scan_failed)
             } finally {
                 isScanning = false
@@ -818,7 +818,7 @@ private fun RootStatusPill(result: RootProbeResult) {
     val (labelResource, color) = when (result) {
         RootProbeResult.NotChecked -> R.string.root_not_checked_short to MaterialTheme.colorScheme.surfaceVariant
         RootProbeResult.Checking -> R.string.root_checking_short to MaterialTheme.colorScheme.secondaryContainer
-        RootProbeResult.Granted -> R.string.root_granted_short to Color(0xFF174B40)
+        RootProbeResult.Granted -> R.string.root_granted_short to MaterialTheme.colorScheme.tertiaryContainer
         RootProbeResult.Denied -> R.string.root_denied_short to MaterialTheme.colorScheme.surfaceVariant
         is RootProbeResult.Failed -> R.string.root_unavailable_short to MaterialTheme.colorScheme.errorContainer
     }
