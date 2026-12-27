@@ -3,21 +3,21 @@
 [English](README.md)
 
 <p align="center">
-  <a href="https://github.com/D1spell-tech/androvanta/releases/latest"><img src="https://img.shields.io/github/v/release/D1spell-tech/androvanta.svg?logo=github&amp;display_name=tag" alt="Latest release" /></a>
+  <a href="https://github.com/D1spell-tech/androvanta/releases/latest"><img src="https://raw.githubusercontent.com/D1spell-tech/androvanta/main/.github/badges/latest-release.svg" alt="Latest release" /></a>
   <a href="https://github.com/D1spell-tech/androvanta/actions/workflows/android.yml"><img src="https://github.com/D1spell-tech/androvanta/actions/workflows/android.yml/badge.svg?branch=main" alt="Android CI" /></a>
   <a href="https://github.com/D1spell-tech/androvanta/actions/workflows/ci.yml"><img src="https://github.com/D1spell-tech/androvanta/actions/workflows/ci.yml/badge.svg?branch=main" alt="CLI CI" /></a>
   <a href="https://github.com/D1spell-tech/androvanta/releases"><img src="https://raw.githubusercontent.com/D1spell-tech/androvanta/main/.github/badges/downloads.svg" alt="Downloads" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/D1spell-tech/androvanta.svg" alt="License" /></a>
-  <a href="https://developer.android.com/about/versions/oreo"><img src="https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-3DDC84.svg?logo=android&amp;logoColor=white" alt="Minimum Android" /></a>
-  <a href="https://developer.android.com/about/versions/16"><img src="https://img.shields.io/badge/Target%20Android-16%20(API%2036)-3DDC84.svg?logo=android&amp;logoColor=white" alt="Target Android" /></a>
+  <a href="LICENSE"><img src="https://raw.githubusercontent.com/D1spell-tech/androvanta/main/.github/badges/license.svg" alt="License" /></a>
+  <a href="https://developer.android.com/about/versions/oreo"><img src="https://raw.githubusercontent.com/D1spell-tech/androvanta/main/.github/badges/minimum-android.svg" alt="Minimum Android" /></a>
+  <a href="https://developer.android.com/about/versions/16"><img src="https://raw.githubusercontent.com/D1spell-tech/androvanta/main/.github/badges/target-android.svg" alt="Target Android" /></a>
   <br />
-  <a href="https://developer.android.com/guide/topics/manifest/uses-sdk-element"><img src="https://img.shields.io/badge/targetSdk-36-3DDC84.svg?logo=android&amp;logoColor=white" alt="Target SDK" /></a>
-  <a href="https://developer.android.com/studio/releases/platforms"><img src="https://img.shields.io/badge/compileSdk-36-3DDC84.svg?logo=android&amp;logoColor=white" alt="Compile SDK" /></a>
-  <a href="https://github.com/D1spell-tech/androvanta#android-compatibility"><img src="https://img.shields.io/badge/ABI-Universal%20APK-blue.svg" alt="ABI" /></a>
-  <a href="https://kotlinlang.org/"><img src="https://img.shields.io/badge/Kotlin-Android%20app-7F52FF.svg?logo=kotlin&amp;logoColor=white" alt="Kotlin" /></a>
-  <a href="https://developer.android.com/compose"><img src="https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4.svg?logo=jetpackcompose&amp;logoColor=white" alt="Jetpack Compose" /></a>
-  <a href="https://www.gnu.org/software/bash/"><img src="https://img.shields.io/badge/Bash-CLI-4EAA25.svg?logo=gnubash&amp;logoColor=white" alt="Bash" /></a>
-  <a href="https://learn.microsoft.com/windows-server/administration/windows-commands/windows-commands"><img src="https://img.shields.io/badge/Windows-CMD-0078D4.svg?logo=windows&amp;logoColor=white" alt="Windows" /></a>
+  <a href="https://developer.android.com/guide/topics/manifest/uses-sdk-element"><img src="https://raw.githubusercontent.com/D1spell-tech/androvanta/main/.github/badges/target-sdk.svg" alt="Target SDK" /></a>
+  <a href="https://developer.android.com/studio/releases/platforms"><img src="https://raw.githubusercontent.com/D1spell-tech/androvanta/main/.github/badges/compile-sdk.svg" alt="Compile SDK" /></a>
+  <a href="https://github.com/D1spell-tech/androvanta#android-compatibility"><img src="https://raw.githubusercontent.com/D1spell-tech/androvanta/main/.github/badges/abi.svg" alt="ABI" /></a>
+  <a href="https://kotlinlang.org/"><img src="https://raw.githubusercontent.com/D1spell-tech/androvanta/main/.github/badges/kotlin.svg" alt="Kotlin" /></a>
+  <a href="https://developer.android.com/compose"><img src="https://raw.githubusercontent.com/D1spell-tech/androvanta/main/.github/badges/jetpack-compose.svg" alt="Jetpack Compose" /></a>
+  <a href="https://www.gnu.org/software/bash/"><img src="https://raw.githubusercontent.com/D1spell-tech/androvanta/main/.github/badges/bash.svg" alt="Bash" /></a>
+  <a href="https://learn.microsoft.com/windows-server/administration/windows-commands/windows-commands"><img src="https://raw.githubusercontent.com/D1spell-tech/androvanta/main/.github/badges/windows.svg" alt="Windows" /></a>
 </p>
 
 AndroVanta — проект для диагностики Android, debloat и настройки системы. Сейчас архитектура переводится на единый движок операций с проверкой возможностей устройства и двумя интерфейсами: Android-приложением и CLI для Termux, Linux, macOS и Windows. Существующие Bash- и Windows CMD-точки входа сохраняются; CLI использует ADB, Shizuku (rish) или root-shell.
