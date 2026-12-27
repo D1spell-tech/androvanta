@@ -43,7 +43,7 @@ AndroVanta — проект для диагностики Android, debloat и н
 | Android-приложение | AndroVanta APK | В 0.1.0 — только чтение списка пакетов и проверка root |
 | Android / Termux | optimize.sh / androvanta | Shizuku (rish) или root |
 | Linux / macOS | optimize.sh | ADB |
-| Windows | windows/optimize.cmd | ADB |
+| Windows | windows/androvanta.cmd / windows/optimize.cmd | ADB |
 
 Перед реальным apply скрипт проверяет Xiaomi 14T (degas), Android 16 и HyperOS 3 с маркерами production-прошивки: бренд и fingerprint Xiaomi, build type user, release-keys и зелёный Verified Boot. Название HyperOS выводится только при прохождении этих проверок. Это локальные признаки совместимости, а не удалённая криптографическая аттестация от Xiaomi. Другие модели Xiaomi / Redmi / POCO не считаются автоматически совместимыми с каталогом пакетов. Флаг --allow-unsupported-device отключает защиту; использовать его следует только после проверки каждого действия для конкретной модели и прошивки. Команда diagnose остаётся доступной на неизвестных устройствах и не меняет настройки.
 
@@ -68,7 +68,7 @@ cd droid-tune
 3. Выполните диагностику и предварительный просмотр:
 
    ```sh
-   chmod +x optimize.sh
+   chmod +x optimize.sh androvanta
    ./optimize.sh diagnose
    ./optimize.sh apply --dry-run
    ```
@@ -84,7 +84,7 @@ cd droid-tune
 ### Root
 
 ```sh
-chmod +x optimize.sh
+chmod +x optimize.sh androvanta
 ./optimize.sh diagnose
 ./optimize.sh apply --dry-run
 ./optimize.sh apply
@@ -107,6 +107,7 @@ chmod +x optimize.sh
 Добавьте adb.exe в PATH либо поместите его в platform-tools в корне репозитория:
 
 ```bat
+windows\androvanta.cmd diagnose
 windows\optimize.cmd diagnose
 windows\optimize.cmd apply --dry-run
 windows\optimize.cmd apply
