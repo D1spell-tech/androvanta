@@ -19,7 +19,7 @@ AndroVanta is an Android diagnostics, debloating and system-tuning project. It i
 - Restore verifies the resulting package, AppOps and settings state and returns a non-zero exit code if restoration is incomplete.
 - Dry-run mode and selected reversible settings, including optional Private DNS and mobile-data-always-on control.
 
-The current Android app foundation is **read-only**: it scans the installed package inventory, marks protected core packages and can check whether a root grant is available. It does not yet apply package changes, root/kernel tweaks or systemless removals. The existing CLI remains available; its current apply profile is still limited to Xiaomi 14T / HyperOS 3 / Android 16.
+The Android app provides a read-only package inventory and root-access check, plus a narrow root-only tuning engine. Its Balanced, Battery and Performance profiles can change the three global UI animation scales and Android Battery Saver; each changed value is saved before the first write and read back for verification. A Restore action returns the saved values. The app does not modify packages, kernel parameters, CPU/GPU clocks, voltage or thermal limits. The existing CLI remains available; its package apply profile is still limited to Xiaomi 14T / HyperOS 3 / Android 16.
 
 The project does **not** flash firmware, unlock the bootloader, write partitions or use Fastboot.
 
@@ -27,15 +27,15 @@ The project does **not** flash firmware, unlock the bootloader, write partitions
 
 The Android app has an original five-section interface:
 
-- **Overview:** device snapshot and read-only root access check.
+- **Overview:** marketing device name when exposed by the firmware, model, codename, Android release and SDK level; read-only root access check.
 - **Packages:** installed package inventory, search and conservative User / System / Protected filters.
-- **Tuning:** planned Balanced, Battery and Performance profiles.
-- **History:** reserved for verified change transactions and restore.
+- **Tuning:** working Balanced / Battery / Performance profiles, individual animation-scale and Battery Saver controls, root-gated apply, read-back verification and original-value restore.
+- **History:** active profile and availability of a local restore point.
 - **Settings:** English / Russian / system language, System / Light / Dark / AMOLED theme, and AndroVanta / Colorful / Material You accent palettes.
 
 Language and appearance choices are stored locally on the device. Material You uses Android dynamic wallpaper colors on Android 12 (API 31) and later; older versions fall back to the AndroVanta palette. The app icon is an adaptive vector mark built around an angular AndroVanta “A” and an upward accent.
 
-Only Overview and Packages perform device reads in this foundation build. Tuning and History are placeholders until the shared plan / verify / rollback engine is ready. This is intentional: a root-capable app should not expose generic shell execution or unreviewed kernel writes.
+Package inventory and root detection remain read-only. Tuning is deliberately limited to an allowlist of Android settings: the three global animation scales and the standard Battery Saver state. Every touched value is snapshotted locally before modification and verified after writing. A root-capable app must not expose generic shell execution or unreviewed kernel writes.
 
 Build and release instructions are in [docs/RELEASING.md](docs/RELEASING.md). Every successful push to `main` (and a manual run against `main`) publishes a new stable GitHub Release after lint, JVM tests and the universal APK build pass. The workflow signs the APK with the project's persistent release keystore, verifies the signature and attaches a SHA-256 checksum. The first release requires the four signing secrets described below.
 
@@ -63,7 +63,7 @@ Build and release instructions are in [docs/RELEASING.md](docs/RELEASING.md). Ev
 
 | Environment | Entry point | Access |
 |---|---|---|
-| Android app | AndroVanta APK | Read-only inventory in 0.1.0; root check only |
+| Android app | AndroVanta APK | Read-only package inventory plus root-gated reversible animation and Battery Saver settings |
 | Android / Termux | optimize.sh / androvanta | Shizuku (rish) or root |
 | Linux / macOS | optimize.sh | ADB |
 | Windows | windows/androvanta.cmd / windows/optimize.cmd | ADB |
