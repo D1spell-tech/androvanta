@@ -2,7 +2,7 @@
 
 [Russian documentation](README.ru.md)
 
-[![CLI CI](https://img.shields.io/github/actions/workflow/status/D1spell-tech/droid-tune/ci.yml?branch=main&label=CLI%20CI)](https://github.com/D1spell-tech/droid-tune/actions/workflows/ci.yml) [![Android CI](https://img.shields.io/github/actions/workflow/status/D1spell-tech/droid-tune/android.yml?branch=main&label=Android%20CI)](https://github.com/D1spell-tech/droid-tune/actions/workflows/android.yml) [![License](https://img.shields.io/github/license/D1spell-tech/droid-tune)](LICENSE) [![Android](https://img.shields.io/badge/Android-Termux-3DDC84?logo=android&logoColor=white)](https://termux.dev/) [![Bash](https://img.shields.io/badge/Bash-CLI-4EAA25?logo=gnubash&logoColor=white)](https://www.gnu.org/software/bash/) [![Windows](https://img.shields.io/badge/Windows-CMD-0078D4?logo=windows&logoColor=white)](https://learn.microsoft.com/windows-server/administration/windows-commands/windows-commands) [![Profile](https://img.shields.io/badge/profile-Xiaomi%2014T%20%7C%20HyperOS%203%20%7C%20Android%2016-FF6900)](registry/xiaomi14t_hyperos3.json)
+[![Latest release](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fapi.github.com%2Frepos%2FD1spell-tech%2Fandrovanta%2Freleases%2Flatest&query=%24.tag_name&label=release&logo=github)](https://github.com/D1spell-tech/androvanta/releases/latest) [![Android CI](https://img.shields.io/github/actions/workflow/status/D1spell-tech/androvanta/android.yml?branch=main&label=Android%20CI)](https://github.com/D1spell-tech/androvanta/actions/workflows/android.yml) [![CLI CI](https://img.shields.io/github/actions/workflow/status/D1spell-tech/androvanta/ci.yml?branch=main&label=CLI%20CI)](https://github.com/D1spell-tech/androvanta/actions/workflows/ci.yml) [![Downloads](https://img.shields.io/github/downloads/D1spell-tech/androvanta/AndroVanta.apk?label=downloads)](https://github.com/D1spell-tech/androvanta/releases) [![License](https://img.shields.io/github/license/D1spell-tech/androvanta)](LICENSE) [![Minimum Android](https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-3DDC84?logo=android&logoColor=white)](https://developer.android.com/about/versions/oreo) [![Target Android](https://img.shields.io/badge/Target%20Android-16%20(API%2036)-3DDC84?logo=android&logoColor=white)](https://developer.android.com/about/versions/16) [![Target SDK](https://img.shields.io/badge/targetSdk-36-3DDC84?logo=android&logoColor=white)](https://developer.android.com/guide/topics/manifest/uses-sdk-element) [![Compile SDK](https://img.shields.io/badge/compileSdk-36-3DDC84?logo=android&logoColor=white)](https://developer.android.com/studio/releases/platforms) [![ABI](https://img.shields.io/badge/ABI-Universal%20APK-blue)](#android-compatibility) [![Kotlin](https://img.shields.io/badge/Kotlin-Android%20app-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org/) [![Jetpack Compose](https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4?logo=jetpackcompose&logoColor=white)](https://developer.android.com/compose) [![Bash](https://img.shields.io/badge/Bash-CLI-4EAA25?logo=gnubash&logoColor=white)](https://www.gnu.org/software/bash/) [![Windows](https://img.shields.io/badge/Windows-CMD-0078D4?logo=windows&logoColor=white)](https://learn.microsoft.com/windows-server/administration/windows-commands/windows-commands)
 
 AndroVanta is an Android diagnostics, debloating and system-tuning project. It is being reworked around a shared, capability-aware operation engine with two clients: a native Android app and a CLI for Termux, Linux, macOS and Windows. The current CLI retains its Bash and Windows CMD entry points and uses ADB, Shizuku (rish) or root.
 
@@ -34,7 +34,27 @@ The initial APK provides an original four-section interface:
 
 Only Overview and Packages perform device reads in this foundation build. Tuning and History are placeholders until the shared plan / verify / rollback engine is ready. This is intentional: a root-capable app should not expose generic shell execution or unreviewed kernel writes.
 
-Build and test instructions are in [docs/RELEASING.md](docs/RELEASING.md). The Android Actions workflow runs lint, JVM tests and an APK build. Tag builds publish a release only after a persistent release keystore has been configured.
+Build and release instructions are in [docs/RELEASING.md](docs/RELEASING.md). Every successful push to `main` (and a manual run against `main`) publishes a new stable GitHub Release after lint, JVM tests and the universal APK build pass. The workflow signs the APK with the project's persistent release keystore, verifies the signature and attaches a SHA-256 checksum. The first release requires the four signing secrets described below.
+
+## Android compatibility
+
+- Minimum Android version: **Android 8.0 Oreo (API 26)** (`minSdk = 26`).
+- Target Android version: **Android 16 (API 36)** (`targetSdk = 36`).
+- Compile SDK: **36** (`compileSdk = 36`).
+- Application ID: `com.d1spell.androvanta`.
+- Distribution format: **one universal APK** named `AndroVanta.apk`; CI does not create per-ABI APK splits.
+- The APK contains native libraries for all four Android ABIs: `arm64-v8a`, `armeabi-v7a`, `x86` and `x86_64`. CI checks that the full set is present before publishing. One APK therefore covers these CPU architectures without separate downloads. This is a packaging property, not a claim that every device model has been physically tested.
+
+## Automatic releases
+
+[Download the latest AndroVanta APK](https://github.com/D1spell-tech/androvanta/releases/latest/download/AndroVanta.apk) · [Release history](https://github.com/D1spell-tech/androvanta/releases)
+
+- A successful `main` build produces one stable release; there are no separate nightly or beta channels.
+- The release tag is `v0.1.0+BUILD`, where `BUILD` is the monotonically increasing GitHub Actions run number. The same number becomes Android `versionCode`; the APK `versionName` is `0.1.0+BUILD`.
+- Every release contains the same single universal APK asset, `AndroVanta.apk`, and `AndroVanta.apk.sha256`. Previous releases remain available.
+- Pull requests and non-`main` branches run checks and upload an unsigned APK artifact for inspection; they do not publish public releases.
+- To enable signing, configure the four repository Actions secrets: `ANDROVANTA_KEYSTORE_BASE64`, `ANDROVANTA_KEYSTORE_PASSWORD`, `ANDROVANTA_KEY_ALIAS` and `ANDROVANTA_KEY_PASSWORD`. See [docs/RELEASING.md](docs/RELEASING.md) for the exact setup steps. Without those secrets the release job deliberately stops instead of publishing an unsigned or debug-signed APK.
+- After the secrets are saved, a push to `main` publishes automatically. You can also run **Actions → Android CI and Release → Run workflow** and select `main` to publish without making an empty commit.
 
 ## Compatibility
 
@@ -54,8 +74,8 @@ The branded `androvanta` launcher delegates to the retained `optimize.sh` implem
 Clone the repository and enter its directory before following the platform-specific instructions:
 
 ```sh
-git clone https://github.com/D1spell-tech/droid-tune.git
-cd droid-tune
+git clone https://github.com/D1spell-tech/androvanta.git
+cd androvanta
 ```
 
 ### Termux + Shizuku
@@ -168,7 +188,8 @@ When unsure, run diagnose, inspect diagnostics/recommendations.txt, then use app
 ## Repository layout
 
 ```text
-.github/workflows/ci.yml   CI checks
+.github/workflows/ci.yml   CLI CI checks
+.github/workflows/android.yml Android app CI and automatic releases
 docs/                     Architecture, registry and assessment documentation
 diagnostics/              Generated local reports (ignored)
 lib/                      Bash modules, including read-only assessment

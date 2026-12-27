@@ -4,6 +4,13 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val baseVersionName = providers.gradleProperty("androidAppVersionName").get()
+val buildNumber = providers.gradleProperty("buildNumber").orNull?.let { raw ->
+    requireNotNull(raw.toIntOrNull()) { "buildNumber must be a positive integer" }.also {
+        require(it > 0) { "buildNumber must be a positive integer" }
+    }
+}
+
 android {
     namespace = "com.d1spell.androvanta"
     compileSdk = 36
@@ -12,8 +19,8 @@ android {
         applicationId = "com.d1spell.androvanta"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = buildNumber ?: 1
+        versionName = buildNumber?.let { "$baseVersionName+$it" } ?: baseVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
