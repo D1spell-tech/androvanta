@@ -40,7 +40,8 @@ Build and test instructions are in [docs/RELEASING.md](docs/RELEASING.md). The A
 
 | Environment | Entry point | Access |
 |---|---|---|
-| Android app | AndroVanta APK | Read-only inventory in 0.1.0; root check only |\n| Android / Termux | optimize.sh / androvanta | Shizuku (rish) or root |
+| Android app | AndroVanta APK | Read-only inventory in 0.1.0; root check only |
+| Android / Termux | optimize.sh / androvanta | Shizuku (rish) or root |
 | Linux / macOS | optimize.sh | ADB |
 | Windows | windows/optimize.cmd | ADB |
 
@@ -173,7 +174,9 @@ registry/                 Runtime TSV catalogue and profile metadata
 snapshots/                Local rollback data (ignored)
 tests/                    Offline regression tests
 windows/                  Windows ADB entry point and diagnostics.ps1
-optimize.sh               Existing Bash CLI\nandrovanta                Branded Bash CLI alias\napp/                      Android application
+optimize.sh               Existing Bash CLI
+androvanta                Branded Bash CLI alias
+app/                      Android application
 README.md / README.ru.md  Project documentation
 ```
 
