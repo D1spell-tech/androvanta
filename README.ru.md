@@ -49,6 +49,8 @@ AndroVanta — проект для диагностики Android, debloat и н
 
 ## Быстрый запуск
 
+Брендированные `androvanta` и `windows\androvanta.cmd` запускают сохранённые реализации `optimize.sh` и `windows\optimize.cmd`. Старые команды остаются рабочими для совместимости.
+
 Сначала клонируйте репозиторий и перейдите в его каталог:
 
 ```sh
@@ -69,14 +71,14 @@ cd droid-tune
 
    ```sh
    chmod +x optimize.sh androvanta
-   ./optimize.sh diagnose
-   ./optimize.sh apply --dry-run
+   ./androvanta diagnose
+   ./androvanta apply --dry-run
    ```
 
 4. Изучите отчёт и список действий. Реальный apply запускайте только после проверки:
 
    ```sh
-   ./optimize.sh apply
+   ./androvanta apply
    ```
 
 Скрипт ищет rish в PATH, ~/rish, ~/bin/rish и $PREFIX/bin/rish. При необходимости используйте официальный [каталог rish проекта Shizuku](https://github.com/RikkaApps/Shizuku/tree/master/rish), а не сторонние зеркала.
@@ -85,9 +87,9 @@ cd droid-tune
 
 ```sh
 chmod +x optimize.sh androvanta
-./optimize.sh diagnose
-./optimize.sh apply --dry-run
-./optimize.sh apply
+./androvanta diagnose
+./androvanta apply --dry-run
+./androvanta apply
 ```
 
 ### Linux / macOS с ADB
@@ -95,9 +97,9 @@ chmod +x optimize.sh androvanta
 Установите Android Platform Tools, включите USB-отладку и подтвердите RSA-отпечаток устройства:
 
 ```sh
-./optimize.sh diagnose
-./optimize.sh apply --dry-run
-./optimize.sh apply --serial=DEVICE_SERIAL
+./androvanta diagnose
+./androvanta apply --dry-run
+./androvanta apply --serial=DEVICE_SERIAL
 ```
 
 Вместо --serial можно задать переменную ADB_SERIAL. Проверка подключения использует тот же serial.
@@ -108,10 +110,10 @@ chmod +x optimize.sh androvanta
 
 ```bat
 windows\androvanta.cmd diagnose
-windows\optimize.cmd diagnose
-windows\optimize.cmd apply --dry-run
-windows\optimize.cmd apply
-windows\optimize.cmd restore snapshots\SNAPSHOT_ID
+windows\androvanta.cmd diagnose
+windows\androvanta.cmd apply --dry-run
+windows\androvanta.cmd apply
+windows\androvanta.cmd restore snapshots\SNAPSHOT_ID
 ```
 
 Для выбора устройства задайте ADB_SERIAL. В Windows доступны ADB-режим, --dry-run, --dns HOST, --trim-caches, --disable-mobile-data-always-on и --allow-unsupported-device. Bash-опции --compile и --force-overlay-disable в CMD-версии не реализованы. Состояние app freezer только проверяется; автоматически оно не включается.
