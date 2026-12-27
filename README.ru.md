@@ -40,7 +40,8 @@ AndroVanta — проект для диагностики Android, debloat и н
 
 | Среда | Точка входа | Доступ |
 |---|---|---|
-| Android-приложение | AndroVanta APK | В 0.1.0 — только чтение списка пакетов и проверка root |\n| Android / Termux | optimize.sh / androvanta | Shizuku (rish) или root |
+| Android-приложение | AndroVanta APK | В 0.1.0 — только чтение списка пакетов и проверка root |
+| Android / Termux | optimize.sh / androvanta | Shizuku (rish) или root |
 | Linux / macOS | optimize.sh | ADB |
 | Windows | windows/optimize.cmd | ADB |
 
@@ -173,7 +174,9 @@ registry/                 Рабочий TSV-каталог и метаданн�
 snapshots/                Локальные снимки для отката (игнорируются Git)
 tests/                    Автономные регрессионные тесты
 windows/                  ADB для Windows и diagnostics.ps1
-optimize.sh               Существующий Bash CLI\nandrovanta                Брендированный алиас Bash CLI\napp/                      Android-приложение
+optimize.sh               Существующий Bash CLI
+androvanta                Брендированный алиас Bash CLI
+app/                      Android-приложение
 README.md / README.ru.md  Документация проекта
 ```
 
