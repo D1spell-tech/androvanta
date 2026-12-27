@@ -179,7 +179,7 @@ object TuningEngine {
         }
 
         if (!prefs.edit().putString(KEY_ACTIVE_PROFILE, profileValue).commit()) {
-            val rollbackOk = writeAndVerifyAll(currentValues) == null
+            val rollbackOk = writeAndVerifyAll(context, currentValues) == null
             return if (rollbackOk) {
                 TuningOperationResult(
                     TuningResultCode.STORAGE_FAILED,
@@ -200,7 +200,7 @@ object TuningEngine {
 
     private fun isSafeAnimationScale(value: String): Boolean {
         val numeric = value.toFloatOrNull() ?: return false
-        return numeric.isFinite() && numeric in 0.0f..10.0f
+        return numeric.isFinite() && numeric in 0.0f..1000.0f
     }
 
     private fun readValues(context: Context, keys: Collection<String>): Map<String, String>? {
@@ -256,7 +256,10 @@ object TuningEngine {
             TuningResultCode.APPLY_FAILED,
             "Could not start the privileged settings operation."
         )
-        if (commandResult.exitCode != 0) {
+        if (commandResult.exitCode != 0 ||
+            commandResult.output.contains("Error:", ignoreCase = true) ||
+            commandResult.output.contains("Unknown command", ignoreCase = true)
+        ) {
             return TuningOperationResult(
                 TuningResultCode.APPLY_FAILED,
                 commandResult.output.ifBlank { "Android rejected the settings operation." }
