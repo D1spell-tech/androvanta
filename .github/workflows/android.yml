@@ -78,21 +78,35 @@ jobs:
           import zipfile
 
           apk_path = sys.argv[1]
+          expected_abis = {"arm64-v8a", "armeabi-v7a", "x86", "x86_64"}
+
           with zipfile.ZipFile(apk_path) as apk:
-              native_libs = [
+              native_entries = [
                   name for name in apk.namelist()
                   if name.startswith("lib/") and name.endswith(".so")
               ]
+              actual_abis = {
+                  name.split("/", 2)[1]
+                  for name in native_entries
+                  if len(name.split("/", 2)) == 3
+              }
 
-          if native_libs:
-              print("Architecture-specific native libraries detected:")
-              print("\n".join(native_libs))
+          print(f"Detected ABIs: {', '.join(sorted(actual_abis)) or 'none'}")
+          print(f"Required ABIs: {', '.join(sorted(expected_abis))}")
+
+          if actual_abis != expected_abis:
+              missing = sorted(expected_abis - actual_abis)
+              unexpected = sorted(actual_abis - expected_abis)
+              if missing:
+                  print(f"Missing ABIs: {', '.join(missing)}")
+              if unexpected:
+                  print(f"Unexpected ABIs: {', '.join(unexpected)}")
               raise SystemExit(
-                  "Universal APK check failed. Add and verify all required ABIs "
-                  "before publishing this APK as universal."
+                  "Universal APK verification failed: the APK must contain "
+                  "native libraries for exactly arm64-v8a, armeabi-v7a, x86 and x86_64."
               )
 
-          print("Universal APK verified: no ABI-specific native .so libraries.")
+          print("Universal APK verified: all four supported Android ABIs are present.")
           PY
 
           mkdir -p dist
@@ -211,7 +225,7 @@ jobs:
           Minimum Android: Android 8.0 (API 26)
           Target Android: Android 16 (API 36, targetSdk 36)
           Compile SDK: 36
-          APK: one universal APK; no ABI-specific native libraries.
+          APK: one universal APK containing arm64-v8a, armeabi-v7a, x86 and x86_64 libraries.
 
           Signed with the project's persistent Android release key.
           SHA-256 checksum: AndroVanta.apk.sha256
