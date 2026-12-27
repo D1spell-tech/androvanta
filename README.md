@@ -43,7 +43,7 @@ Build and release instructions are in [docs/RELEASING.md](docs/RELEASING.md). Ev
 - Compile SDK: **36** (`compileSdk = 36`).
 - Application ID: `com.d1spell.androvanta`.
 - Distribution format: **one universal APK** named `AndroVanta.apk`; CI does not create per-ABI APK splits.
-- The current app package contains no ABI-specific native `.so` libraries. CI checks this before accepting the APK, so the same APK is not tied to `arm64-v8a`, `armeabi-v7a` or `x86_64`. This is a packaging property, not a claim that every device model has been physically tested.
+- The APK contains native libraries for all four Android ABIs: `arm64-v8a`, `armeabi-v7a`, `x86` and `x86_64`. CI checks that the full set is present before publishing. One APK therefore covers these CPU architectures without separate downloads. This is a packaging property, not a claim that every device model has been physically tested.
 
 ## Automatic releases
 
