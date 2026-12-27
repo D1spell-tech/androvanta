@@ -1,10 +1,10 @@
-# Droid Tune
+# AndroVanta
 
 [Russian documentation](README.ru.md)
 
-[![CI](https://img.shields.io/github/actions/workflow/status/D1spell-tech/droid-tune/ci.yml?branch=main&label=CI)](https://github.com/D1spell-tech/droid-tune/actions/workflows/ci.yml) [![License](https://img.shields.io/github/license/D1spell-tech/droid-tune)](LICENSE) [![Android](https://img.shields.io/badge/Android-Termux-3DDC84?logo=android&logoColor=white)](https://termux.dev/) [![Bash](https://img.shields.io/badge/Bash-CLI-4EAA25?logo=gnubash&logoColor=white)](https://www.gnu.org/software/bash/) [![Windows](https://img.shields.io/badge/Windows-CMD-0078D4?logo=windows&logoColor=white)](https://learn.microsoft.com/windows-server/administration/windows-commands/windows-commands) [![Profile](https://img.shields.io/badge/profile-Xiaomi%2014T%20%7C%20HyperOS%203%20%7C%20Android%2016-FF6900)](registry/xiaomi14t_hyperos3.json)
+[![CLI CI](https://img.shields.io/github/actions/workflow/status/D1spell-tech/droid-tune/ci.yml?branch=main&label=CLI%20CI)](https://github.com/D1spell-tech/droid-tune/actions/workflows/ci.yml) [![Android CI](https://img.shields.io/github/actions/workflow/status/D1spell-tech/droid-tune/android.yml?branch=main&label=Android%20CI)](https://github.com/D1spell-tech/droid-tune/actions/workflows/android.yml) [![License](https://img.shields.io/github/license/D1spell-tech/droid-tune)](LICENSE) [![Android](https://img.shields.io/badge/Android-Termux-3DDC84?logo=android&logoColor=white)](https://termux.dev/) [![Bash](https://img.shields.io/badge/Bash-CLI-4EAA25?logo=gnubash&logoColor=white)](https://www.gnu.org/software/bash/) [![Windows](https://img.shields.io/badge/Windows-CMD-0078D4?logo=windows&logoColor=white)](https://learn.microsoft.com/windows-server/administration/windows-commands/windows-commands) [![Profile](https://img.shields.io/badge/profile-Xiaomi%2014T%20%7C%20HyperOS%203%20%7C%20Android%2016-FF6900)](registry/xiaomi14t_hyperos3.json)
 
-Droid Tune is an experimental Android diagnostics and tuning toolkit focused on Xiaomi devices running HyperOS. The primary engine is Bash; Windows has a separate CMD entry point. Device access is provided through ADB, Shizuku (rish) or root.
+AndroVanta is an Android diagnostics, debloating and system-tuning project. It is being reworked around a shared, capability-aware operation engine with two clients: a native Android app and a CLI for Termux, Linux, macOS and Windows. The current CLI retains its Bash and Windows CMD entry points and uses ADB, Shizuku (rish) or root.
 
 > **Current profile target:** Xiaomi 14T (degas), HyperOS 3, Android 16. The package catalogue has not been validated as a universal Xiaomi / Redmi / POCO debloat list.
 
@@ -17,15 +17,30 @@ Droid Tune is an experimental Android diagnostics and tuning toolkit focused on 
 - Restore from a chosen snapshot.
 - Read-back verification after package, AppOps and settings changes; unconfirmed operations are reported as failures.
 - Restore verifies the resulting package, AppOps and settings state and returns a non-zero exit code if restoration is incomplete.
-- Dry-run mode and optional Private DNS, disabling mobile-data-always-on, dex compilation and overlay settings.
+- Dry-run mode and selected reversible settings, including optional Private DNS and mobile-data-always-on control.
 
-Droid Tune does **not** flash firmware, unlock the bootloader, write partitions or use Fastboot.
+The current Android app foundation is **read-only**: it scans the installed package inventory, marks protected core packages and can check whether a root grant is available. It does not yet apply package changes, root/kernel tweaks or systemless removals. The existing CLI remains available; its current apply profile is still limited to Xiaomi 14T / HyperOS 3 / Android 16.
+
+The project does **not** flash firmware, unlock the bootloader, write partitions or use Fastboot.
+
+## Android app foundation (0.1.0)
+
+The initial APK provides an original four-section interface:
+
+- **Overview:** device snapshot and read-only root access check.
+- **Packages:** installed package inventory, search and conservative User / System / Protected filters.
+- **Tuning:** planned Balanced, Battery and Performance profiles.
+- **History:** reserved for verified change transactions and restore.
+
+Only Overview and Packages perform device reads in this foundation build. Tuning and History are placeholders until the shared plan / verify / rollback engine is ready. This is intentional: a root-capable app should not expose generic shell execution or unreviewed kernel writes.
+
+Build and test instructions are in [docs/RELEASING.md](docs/RELEASING.md). The Android Actions workflow runs lint, JVM tests and an APK build. Tag builds publish a release only after a persistent release keystore has been configured.
 
 ## Compatibility
 
 | Environment | Entry point | Access |
 |---|---|---|
-| Android / Termux | optimize.sh | Shizuku (rish) or root |
+| Android app | AndroVanta APK | Read-only inventory in 0.1.0; root check only |\n| Android / Termux | optimize.sh / androvanta | Shizuku (rish) or root |
 | Linux / macOS | optimize.sh | ADB |
 | Windows | windows/optimize.cmd | ADB |
 
@@ -158,7 +173,7 @@ registry/                 Runtime TSV catalogue and profile metadata
 snapshots/                Local rollback data (ignored)
 tests/                    Offline regression tests
 windows/                  Windows ADB entry point and diagnostics.ps1
-optimize.sh               Bash CLI entry point
+optimize.sh               Existing Bash CLI\nandrovanta                Branded Bash CLI alias\napp/                      Android application
 README.md / README.ru.md  Project documentation
 ```
 
@@ -181,12 +196,15 @@ See [CONTRIBUTING.md](CONTRIBUTING.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE
 
 ## Roadmap
 
+See [docs/ENGINE_DESIGN.md](docs/ENGINE_DESIGN.md) for the target shared-engine architecture and [engine/README.md](engine/README.md) for the current implementation boundary. These documents distinguish implemented features from planned work.
+
 Planned, not yet implemented:
 
-- Additional device-specific profiles with explicit compatibility and risk metadata.
-- Repeatable before/after measurements for selected metrics.
-- Deeper battery, thermal and storage diagnostics where reliable device data is available.
-- Structured reports and broader regression coverage for both entry points.
+- A shared operation registry consumed by Android and CLI clients.
+- Capability-aware root tuning with explicit Power HAL, thermal and kernel safety checks.
+- A review screen showing exact changes, risk, prerequisites, persistence and rollback before applying a plan.
+- Transaction history with per-operation verification, undo and post-reboot drift checks.
+- Repeatable before/after measurements under controlled test conditions.
 
 ## Support development
 
@@ -194,15 +212,15 @@ See [FUNDING.md](FUNDING.md) for cryptocurrency contribution addresses and trans
 
 ## Credits
 
-The project is independently implemented. Its diagnostic-and-remediation direction was inspired by [android-doctor](https://github.com/knowamit/android-doctor).
+AndroVanta is independently implemented. Its direction is informed by the projects documented in [docs/INSPIRATION.md](docs/INSPIRATION.md), including [Universal Android Tune-Up](https://github.com/t8ja/universal-android-tuneup), [Prune](https://github.com/cyb3rl00m/prune-debloater) and [D-bloater](https://github.com/zennnez/D-bloater). We study their capability probing, reviewable plans, reversible execution and package-management UX; no D-bloater code or assets are copied. The current inspiration and license notes are recorded separately.
 
-The curated package catalogue was cross-checked against the package dataset from [Universal Android Debloater Next Generation (UAD-ng)](https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation), specifically [`resources/assets/uad_lists.json`](https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation/blob/61fda8ba7b07aff0fb1351e705455ae3961fb868/resources/assets/uad_lists.json) at pinned commit [`61fda8b`](https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation/commit/61fda8ba7b07aff0fb1351e705455ae3961fb868) (2026-11-21). At that revision, 21 of the 28 package identifiers in the current Droid Tune TSV are present in the upstream dataset; the remaining entries are profile-specific additions or aliases not found in that snapshot. UAD-ng is a reference for package data, not a runtime dependency, and Droid Tune does not ship the UAD-ng application.
+The curated package catalogue was cross-checked against the package dataset from [Universal Android Debloater Next Generation (UAD-ng)](https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation), specifically [`resources/assets/uad_lists.json`](https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation/blob/61fda8ba7b07aff0fb1351e705455ae3961fb868/resources/assets/uad_lists.json) at pinned commit [`61fda8b`](https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation/commit/61fda8ba7b07aff0fb1351e705455ae3961fb868) (2026-11-21). At that revision, 21 of the 28 package identifiers in the current AndroVanta TSV are present in the upstream dataset; the remaining entries are profile-specific additions or aliases not found in that snapshot. UAD-ng is a reference for package data, not a runtime dependency, and AndroVanta does not ship the UAD-ng application.
 
-**Important distinction:** UAD-ng's upstream removal labels (`Recommended`, `Advanced`, `Expert`, `Unsafe`) are not the same as Droid Tune's local actions (`safe_to_remove`, `disable_only`, `critical`). The local actions and critical-package guard are Droid Tune policy; a label from UAD-ng is not an instruction to remove a package on this device. The upstream repository declares GPL-3.0; its license text is preserved in [`licenses/UAD-NG-GPL-3.0.txt`](licenses/UAD-NG-GPL-3.0.txt).
+**Important distinction:** UAD-ng's upstream removal labels (`Recommended`, `Advanced`, `Expert`, `Unsafe`) are not the same as AndroVanta's local actions (`safe_to_remove`, `disable_only`, `critical`). The local actions and critical-package guard are AndroVanta policy; a label from UAD-ng is not an instruction to remove a package on this device. The upstream repository declares GPL-3.0; its license text is preserved in [`licenses/UAD-NG-GPL-3.0.txt`](licenses/UAD-NG-GPL-3.0.txt).
 
 ## License
 
-Droid Tune's own code is licensed under the GNU General Public License v3.0 only (`GPL-3.0-only`). See [LICENSE](LICENSE). The upstream UAD-ng dataset is also distributed under GPL-3.0; its original license text is preserved separately in [licenses/UAD-NG-GPL-3.0.txt](licenses/UAD-NG-GPL-3.0.txt).
+AndroVanta's own code is licensed under the GNU General Public License v3.0 only (`GPL-3.0-only`). See [LICENSE](LICENSE). The upstream UAD-ng dataset is also distributed under GPL-3.0; its original license text is preserved separately in [licenses/UAD-NG-GPL-3.0.txt](licenses/UAD-NG-GPL-3.0.txt).
 
 ## Disclaimer
 
