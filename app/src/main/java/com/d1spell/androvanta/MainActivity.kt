@@ -164,7 +164,9 @@ private fun AndroVantaApp(
     var apps by remember { mutableStateOf<List<InstalledApp>>(emptyList()) }
     var isScanning by remember { mutableStateOf(false) }
     var scanError by remember { mutableStateOf<Int?>(null) }
-    var deviceName by remember { mutableStateOf("${Build.MANUFACTURER} ${Build.MODEL}") }
+    var deviceIdentity by remember {
+        mutableStateOf(DeviceIdentity("${Build.MANUFACTURER} ${Build.MODEL}", Build.MODEL, Build.DEVICE))
+    }
     var tuningState by remember { mutableStateOf(TuningEngine.savedState(context)) }
     var tuningResult by remember { mutableStateOf<TuningOperationResult?>(null) }
     var isTuningBusy by remember { mutableStateOf(false) }
@@ -213,7 +215,7 @@ private fun AndroVantaApp(
 
     LaunchedEffect(Unit) {
         scanPackages()
-        deviceName = withContext(Dispatchers.IO) { DeviceIdentity.read().displayName }
+        deviceIdentity = withContext(Dispatchers.IO) { DeviceIdentity.read() }
     }
 
     val selectedDestination = Destination.entries.firstOrNull { it.name == destination }
@@ -268,7 +270,7 @@ private fun AndroVantaApp(
             Destination.OVERVIEW -> OverviewScreen(
                 modifier = Modifier.padding(insets),
                 rootState = rootState,
-                deviceName = deviceName,
+                deviceIdentity = deviceIdentity,
                 appCount = apps.size,
                 isScanning = isScanning,
                 onCheckRoot = ::checkRoot,
@@ -321,7 +323,7 @@ private fun Destination.titleResource(): Int = when (this) {
 private fun OverviewScreen(
     modifier: Modifier = Modifier,
     rootState: RootProbeResult,
-    deviceName: String,
+    deviceIdentity: DeviceIdentity,
     appCount: Int,
     isScanning: Boolean,
     onCheckRoot: () -> Unit,
@@ -346,12 +348,12 @@ private fun OverviewScreen(
                     color = MaterialTheme.colorScheme.primary
                 )
                 Text(
-                    deviceName,
+                    deviceIdentity.displayName,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold
                 )
-                DeviceDetail(R.string.device_model, Build.MODEL)
-                DeviceDetail(R.string.device_codename, Build.DEVICE)
+                DeviceDetail(R.string.device_model, deviceIdentity.model)
+                DeviceDetail(R.string.device_codename, deviceIdentity.codename)
                 DeviceDetail(R.string.android_version, Build.VERSION.RELEASE)
                 DeviceDetail(R.string.sdk_version, Build.VERSION.SDK_INT.toString())
                 HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
@@ -788,7 +790,7 @@ private fun TuningScreen(
                 buildString {
                     append(stringResource(resultResource))
                     result.detail?.takeIf { it.isNotBlank() }?.let {
-                        append("\\n")
+                        append("\n")
                         append(it)
                     }
                 },
