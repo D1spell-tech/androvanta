@@ -7,13 +7,13 @@ AndroVanta is intended to provide two clients over one typed operation model:
 - **Android app** — native interface for device inventory, compatibility, planning, execution and restore.
 - **CLI** — Bash on Termux / Linux / macOS and a Windows ADB entry point.
 
-The long-term goal is one operation registry and one semantic safety contract. The current implementation is still transitional: Bash and Windows remain separate executors, while the Android app has a read-only foundation. The operation schema is a draft contract and is not yet consumed by the device executors.
+The long-term goal is one operation registry and one semantic safety contract. The current implementation is still transitional: Bash and Windows remain separate executors. The Android app includes a small, isolated reversible tuning engine for global animation scales and Android Battery Saver; the operation schema is still a draft contract and is not consumed by the device executors.
 
 ## Current implementation
 
 | Area | Implemented now | Not implemented yet |
 |---|---|---|
-| Android app | Device snapshot, PackageManager inventory, conservative Protected / System / User labels, fixed root UID probe, EN/RU/system language selection, persistent theme and accent preferences, adaptive launcher icon | Package mutations, generic shell execution, root/kernel tuning, persistent modules, transaction restore |
+| Android app | Device snapshot with market-name lookup, PackageManager inventory, conservative Protected / System / User labels, root probe, EN/RU/system language, theme/accent preferences, adaptive icon, allowlisted animation and Battery Saver tweaks with per-setting snapshots and verification | Package mutations, generic shell execution, kernel/thermal/clock tuning, persistent modules, multi-operation transaction journal |
 | Bash CLI | Existing diagnostic engine, Xiaomi 14T compatibility gate, package/AppOps/settings snapshot and rollback, selected optional tweaks | Shared JSON operation registry; general OEM capability profiles |
 | Windows CLI | Existing ADB implementation, package/AppOps/settings snapshot and rollback, Windows diagnostics | Full parity with Bash optional features and shared operation engine |
 | Engine contract | Typed JSON schema, design document and safety requirements | Runtime validator, planners, executors, journal and shared client adapters |
@@ -115,7 +115,7 @@ A root grant is authority, not proof that a particular tweak is supported or saf
 | Measurement | Controlled before/after snapshots and drift reports |
 | UI | Overview, Packages, Tuning, Review, Execution, History and Restore |
 
-The current app implements only the read-only Overview and Packages foundations. Tuning and History are placeholders until their services exist.
+The current app implements read-only Overview and Packages foundations, a narrow root-gated TuningEngine for three global animation scales and Android Battery Saver, and a History view of the active profile and saved restore point. Package mutations and deeper kernel / Power HAL tuning remain out of scope.
 
 ## CLI compatibility
 
