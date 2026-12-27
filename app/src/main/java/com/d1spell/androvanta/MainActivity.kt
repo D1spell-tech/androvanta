@@ -779,6 +779,7 @@ private fun TuningScreen(
                 TuningResultCode.NO_RESTORE_POINT -> R.string.tuning_result_no_restore
                 TuningResultCode.ROOT_REQUIRED -> R.string.tuning_result_root_required
                 TuningResultCode.READ_FAILED -> R.string.tuning_result_read_failed
+                TuningResultCode.BATTERY_SAVER_CONFLICT -> R.string.tuning_result_battery_saver_conflict
                 TuningResultCode.APPLY_FAILED -> R.string.tuning_result_apply_failed
                 TuningResultCode.VERIFY_FAILED -> R.string.tuning_result_verify_failed
                 TuningResultCode.ROLLBACK_FAILED -> R.string.tuning_result_rollback_failed
