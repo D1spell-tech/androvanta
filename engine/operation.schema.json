@@ -1,0 +1,201 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/D1spell-tech/androvanta/blob/main/engine/operation.schema.json",
+  "title": "AndroVanta operation",
+  "description": "Typed, reviewable operation contract. Values are data; executors map approved operation IDs to fixed implementations.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "title",
+    "category",
+    "scope",
+    "risk",
+    "requires",
+    "probe",
+    "apply",
+    "verify",
+    "rollback",
+    "persistence"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{2,79}$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1000
+    },
+    "category": {
+      "enum": [
+        "packages",
+        "battery",
+        "memory",
+        "storage",
+        "cpu",
+        "scheduler",
+        "display",
+        "network",
+        "privacy",
+        "diagnostics"
+      ]
+    },
+    "scope": {
+      "enum": [
+        "app",
+        "system",
+        "kernel",
+        "boot"
+      ]
+    },
+    "risk": {
+      "enum": [
+        "safe",
+        "low",
+        "moderate",
+        "high",
+        "critical",
+        "unknown"
+      ]
+    },
+    "requires": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "package_manager",
+          "shell",
+          "root",
+          "shizuku",
+          "write_secure_settings",
+          "usage_access",
+          "sysfs_read",
+          "sysfs_write",
+          "boot_persistence"
+        ]
+      }
+    },
+    "probe": {
+      "$ref": "#/$defs/probe"
+    },
+    "apply": {
+      "$ref": "#/$defs/action"
+    },
+    "verify": {
+      "$ref": "#/$defs/probe"
+    },
+    "rollback": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/action"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "persistence": {
+      "enum": [
+        "runtime",
+        "settings",
+        "boot_module",
+        "non_persistent"
+      ]
+    },
+    "requires_confirmation": {
+      "type": "boolean",
+      "default": false
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 500
+      }
+    }
+  },
+  "$defs": {
+    "probe": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reader",
+        "target"
+      ],
+      "properties": {
+        "reader": {
+          "enum": [
+            "settings",
+            "appops",
+            "package_state",
+            "deviceidle",
+            "sysfs",
+            "getprop",
+            "power_service"
+          ]
+        },
+        "target": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "expected": {
+          "type": [
+            "string",
+            "number",
+            "boolean",
+            "null"
+          ]
+        }
+      }
+    },
+    "action": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "executor",
+        "target",
+        "value"
+      ],
+      "properties": {
+        "executor": {
+          "enum": [
+            "settings_put",
+            "settings_delete",
+            "appops_set",
+            "package_disable",
+            "package_enable",
+            "package_uninstall_user",
+            "package_restore_user",
+            "deviceidle_remove",
+            "deviceidle_add",
+            "sysfs_write"
+          ]
+        },
+        "target": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "value": {
+          "type": [
+            "string",
+            "number",
+            "boolean",
+            "null"
+          ]
+        }
+      }
+    }
+  }
+}
