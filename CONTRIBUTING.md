@@ -1,11 +1,13 @@
-# Contributing to Droid Tune
+# Contributing to AndroVanta
 
 Thank you for considering a contribution.
 
 ## Before changing code
 
 - Read README.md and README.ru.md.
-- Read docs/ARCHITECTURE.md and docs/REGISTRY.md.
+- Read docs/ARCHITECTURE.md, docs/REGISTRY.md and docs/ENGINE_DESIGN.md.
+- The Android app is under app/; engine/operation.schema.json is the target typed contract shared by future app and CLI executors. Do not claim it is already the runtime source until both clients consume it.
+- Keep the Android foundation read-only until mutation operations have a before-state journal, read-back verification and tested rollback.
 - Keep the Bash and Windows ADB entry points behaviourally aligned when changing shared functionality. If a feature is Bash-only, document that explicitly.
 - Do not describe a package or setting as safe based only on its name or an online debloat list.
 
@@ -49,7 +51,7 @@ When available, also run:
 shellcheck --severity=error optimize.sh lib/*.sh tests/run.sh
 ```
 
-The GitHub Actions workflow runs the offline Bash regression suite and a Windows CLI help smoke test. These checks do not replace testing on a physical device.
+GitHub Actions runs the offline Bash regression suite, Windows CLI smoke tests and Android lint / JVM tests / APK build. These checks do not replace testing on physical devices or root managers.
 
 ## Pull requests
 
