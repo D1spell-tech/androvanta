@@ -1,10 +1,10 @@
-name: Update downloads badge
+name: Update README badges
 
 on:
   push:
     branches: [main]
     paths-ignore:
-      - ".github/badges/downloads.svg"
+      - ".github/badges/**"
   release:
     types: [published]
   repository_dispatch:
@@ -17,12 +17,12 @@ permissions:
   contents: write
 
 concurrency:
-  group: downloads-badge
+  group: readme-badges
   cancel-in-progress: true
 
 jobs:
   update:
-    name: Refresh total release downloads
+    name: Refresh self-hosted README badges
     runs-on: ubuntu-latest
     steps:
       - name: Check out main
@@ -30,36 +30,49 @@ jobs:
         with:
           ref: main
 
-      - name: Calculate total downloads across releases
-        id: count
+      - name: Read current release and total downloads
+        id: values
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
 
+          latest_release="$(gh api "repos/${GITHUB_REPOSITORY}/releases/latest" --jq .tag_name)"
+          [[ "$latest_release" =~ ^[A-Za-z0-9._+-]+$ ]]
+
           downloads="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/releases?per_page=100" --jq '.[].assets[].download_count' | awk '{ total += $1 } END { printf "%.0f", total }')"
           [[ "$downloads" =~ ^[0-9]+$ ]]
 
+          echo "latest_release=$latest_release" >> "$GITHUB_OUTPUT"
           echo "downloads=$downloads" >> "$GITHUB_OUTPUT"
+          echo "Latest release: $latest_release"
           echo "Total release asset downloads: $downloads"
 
-      - name: Generate the self-hosted SVG badge
+      - name: Generate all self-hosted SVG badges
         env:
-          DOWNLOADS: ${{ steps.count.outputs.downloads }}
+          LATEST_RELEASE: ${{ steps.values.outputs.latest_release }}
+          DOWNLOADS: ${{ steps.values.outputs.downloads }}
         shell: bash
         run: |
           set -euo pipefail
+          [[ "$LATEST_RELEASE" =~ ^[A-Za-z0-9._+-]+$ ]]
           [[ "$DOWNLOADS" =~ ^[0-9]+$ ]]
 
-          label_width=66
-          value_width=$(( ${#DOWNLOADS} * 7 + 12 ))
-          badge_width=$(( label_width + value_width ))
           mkdir -p .github/badges
 
-          cat > .github/badges/downloads.svg <<SVG
-          <svg xmlns="http://www.w3.org/2000/svg" width="$badge_width" height="20" role="img" aria-label="downloads: $DOWNLOADS">
-            <title>Downloads: $DOWNLOADS</title>
+          render_badge() {
+            local label="$1"
+            local value="$2"
+            local color="$3"
+            local output="$4"
+            local label_width=$(( ${#label} * 7 + 12 ))
+            local value_width=$(( ${#value} * 7 + 12 ))
+            local badge_width=$(( label_width + value_width ))
+
+            cat > "$output" <<SVG
+          <svg xmlns="http://www.w3.org/2000/svg" width="$badge_width" height="20" role="img" aria-label="$label: $value">
+            <title>$label: $value</title>
             <linearGradient id="s" x2="0" y2="100%">
               <stop offset="0" stop-color="#fff" stop-opacity=".1"/>
               <stop offset="1" stop-opacity=".1"/>
@@ -69,28 +82,42 @@ jobs:
             </clipPath>
             <g clip-path="url(#r)">
               <rect width="$label_width" height="20" fill="#555"/>
-              <rect x="$label_width" width="$value_width" height="20" fill="#007ec6"/>
+              <rect x="$label_width" width="$value_width" height="20" fill="$color"/>
               <rect width="$badge_width" height="20" fill="url(#s)"/>
             </g>
             <g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="11">
-              <text x="$(( label_width / 2 ))" y="14">downloads</text>
-              <text x="$(( label_width + value_width / 2 ))" y="14">$DOWNLOADS</text>
+              <text x="$(( label_width / 2 ))" y="14">$label</text>
+              <text x="$(( label_width + value_width / 2 ))" y="14">$value</text>
             </g>
           </svg>
           SVG
+          }
 
-      - name: Commit badge when the count changes
+          render_badge "Latest release" "$LATEST_RELEASE" "#4c1" .github/badges/latest-release.svg
+          render_badge "downloads" "$DOWNLOADS" "#007ec6" .github/badges/downloads.svg
+          render_badge "License" "GPL-3.0-only" "#0a7f5a" .github/badges/license.svg
+          render_badge "Minimum Android" "8.0+ (API 26)" "#3DDC84" .github/badges/minimum-android.svg
+          render_badge "Target Android" "16 (API 36)" "#3DDC84" .github/badges/target-android.svg
+          render_badge "targetSdk" "36" "#3DDC84" .github/badges/target-sdk.svg
+          render_badge "compileSdk" "36" "#3DDC84" .github/badges/compile-sdk.svg
+          render_badge "ABI" "Universal APK" "#1f6feb" .github/badges/abi.svg
+          render_badge "Kotlin" "Android app" "#7F52FF" .github/badges/kotlin.svg
+          render_badge "UI" "Jetpack Compose" "#4285F4" .github/badges/jetpack-compose.svg
+          render_badge "Bash" "CLI" "#4EAA25" .github/badges/bash.svg
+          render_badge "Windows" "CMD" "#0078D4" .github/badges/windows.svg
+
+      - name: Commit badges when they change
         shell: bash
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add .github/badges/downloads.svg
+          git add .github/badges/*.svg
 
           if git diff --cached --quiet; then
-            echo "Downloads badge is already up to date."
+            echo "All README badges are already up to date."
             exit 0
           fi
 
-          git commit -m "Update total downloads badge"
+          git commit -m "Update self-hosted README badges"
           git push origin HEAD:main
