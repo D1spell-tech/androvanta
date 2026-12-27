@@ -110,7 +110,6 @@ Add adb.exe to PATH, or place it in platform-tools under the repository root:
 
 ```bat
 windows\androvanta.cmd diagnose
-windows\androvanta.cmd diagnose
 windows\androvanta.cmd apply --dry-run
 windows\androvanta.cmd apply
 windows\androvanta.cmd restore snapshots\SNAPSHOT_ID
