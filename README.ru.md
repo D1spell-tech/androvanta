@@ -110,7 +110,6 @@ chmod +x optimize.sh androvanta
 
 ```bat
 windows\androvanta.cmd diagnose
-windows\androvanta.cmd diagnose
 windows\androvanta.cmd apply --dry-run
 windows\androvanta.cmd apply
 windows\androvanta.cmd restore snapshots\SNAPSHOT_ID
