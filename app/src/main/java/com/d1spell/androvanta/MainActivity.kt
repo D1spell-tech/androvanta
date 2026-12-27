@@ -1,6 +1,5 @@
 package com.d1spell.androvanta
 
-import android.app.Activity
 import android.content.Context
 import android.content.res.Configuration
 import android.os.Build
@@ -30,6 +29,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -48,18 +48,29 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Apps
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Tune
+import com.d1spell.androvanta.core.DeviceIdentity
 import com.d1spell.androvanta.core.InstalledApp
 import com.d1spell.androvanta.core.PackageClass
 import com.d1spell.androvanta.core.PackageInventory
 import com.d1spell.androvanta.core.RootAccess
 import com.d1spell.androvanta.core.RootProbeResult
+import com.d1spell.androvanta.core.SavedTuningState
+import com.d1spell.androvanta.core.TuningEngine
+import com.d1spell.androvanta.core.TuningOperationResult
+import com.d1spell.androvanta.core.TuningProfile
+import com.d1spell.androvanta.core.TuningResultCode
 import com.d1spell.androvanta.ui.AccentPalette
 import com.d1spell.androvanta.ui.AndroVantaTheme
 import com.d1spell.androvanta.ui.AppLanguage
@@ -70,12 +81,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
 
-private enum class Destination(val marker: String) {
-    OVERVIEW("OV"),
-    PACKAGES("PK"),
-    TUNING("TN"),
-    HISTORY("HI"),
-    SETTINGS("ST")
+private enum class Destination {
+    OVERVIEW,
+    PACKAGES,
+    TUNING,
+    HISTORY,
+    SETTINGS
 }
 
 private enum class PackageFilter {
@@ -151,6 +162,12 @@ private fun AndroVantaApp(
     var apps by remember { mutableStateOf<List<InstalledApp>>(emptyList()) }
     var isScanning by remember { mutableStateOf(false) }
     var scanError by remember { mutableStateOf<Int?>(null) }
+    var deviceIdentity by remember {
+        mutableStateOf(DeviceIdentity("${Build.MANUFACTURER} ${Build.MODEL}", Build.MODEL, Build.DEVICE))
+    }
+    var tuningState by remember { mutableStateOf(TuningEngine.savedState(context)) }
+    var tuningResult by remember { mutableStateOf<TuningOperationResult?>(null) }
+    var isTuningBusy by remember { mutableStateOf(false) }
 
     fun scanPackages() {
         scope.launch {
@@ -173,8 +190,30 @@ private fun AndroVantaApp(
         }
     }
 
+    fun runTuning(action: () -> TuningOperationResult) {
+        if (isTuningBusy) return
+        scope.launch {
+            isTuningBusy = true
+            tuningResult = null
+            val result = withContext(Dispatchers.IO) {
+                try {
+                    action()
+                } catch (error: Exception) {
+                    TuningOperationResult(
+                        TuningResultCode.APPLY_FAILED,
+                        error.message ?: "Unexpected tuning error."
+                    )
+                }
+            }
+            tuningResult = result
+            tuningState = TuningEngine.savedState(context)
+            isTuningBusy = false
+        }
+    }
+
     LaunchedEffect(Unit) {
         scanPackages()
+        deviceIdentity = withContext(Dispatchers.IO) { DeviceIdentity.read() }
     }
 
     val selectedDestination = Destination.entries.firstOrNull { it.name == destination }
@@ -202,21 +241,16 @@ private fun AndroVantaApp(
                         selected = selectedDestination == item,
                         onClick = { destination = item.name },
                         icon = {
-                            Surface(
-                                color = if (selectedDestination == item) {
-                                    MaterialTheme.colorScheme.secondaryContainer
-                                } else {
-                                    Color.Transparent
+                            Icon(
+                                imageVector = when (item) {
+                                    Destination.OVERVIEW -> Icons.Filled.Home
+                                    Destination.PACKAGES -> Icons.Filled.Apps
+                                    Destination.TUNING -> Icons.Filled.Tune
+                                    Destination.HISTORY -> Icons.Filled.History
+                                    Destination.SETTINGS -> Icons.Filled.Settings
                                 },
-                                shape = MaterialTheme.shapes.small
-                            ) {
-                                Text(
-                                    item.marker,
-                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 5.dp),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
+                                contentDescription = null
+                            )
                         },
                         label = {
                             Text(
@@ -234,6 +268,7 @@ private fun AndroVantaApp(
             Destination.OVERVIEW -> OverviewScreen(
                 modifier = Modifier.padding(insets),
                 rootState = rootState,
+                deviceIdentity = deviceIdentity,
                 appCount = apps.size,
                 isScanning = isScanning,
                 onCheckRoot = ::checkRoot,
@@ -247,8 +282,20 @@ private fun AndroVantaApp(
                 error = scanError,
                 onScan = ::scanPackages
             )
-            Destination.TUNING -> TuningScreen(Modifier.padding(insets))
-            Destination.HISTORY -> HistoryScreen(Modifier.padding(insets))
+            Destination.TUNING -> TuningScreen(
+                modifier = Modifier.padding(insets),
+                state = tuningState,
+                result = tuningResult,
+                isBusy = isTuningBusy,
+                onApplyProfile = { profile -> runTuning { TuningEngine.applyProfile(context, profile) } },
+                onSetAnimationScale = { scale -> runTuning { TuningEngine.setAnimationScale(context, scale) } },
+                onSetBatterySaver = { enabled -> runTuning { TuningEngine.setBatterySaver(context, enabled) } },
+                onRestore = { runTuning { TuningEngine.restore(context) } }
+            )
+            Destination.HISTORY -> HistoryScreen(
+                modifier = Modifier.padding(insets),
+                state = tuningState
+            )
             Destination.SETTINGS -> SettingsScreen(
                 modifier = Modifier.padding(insets),
                 language = AppPreferences.language(context),
@@ -274,6 +321,7 @@ private fun Destination.titleResource(): Int = when (this) {
 private fun OverviewScreen(
     modifier: Modifier = Modifier,
     rootState: RootProbeResult,
+    deviceIdentity: DeviceIdentity,
     appCount: Int,
     isScanning: Boolean,
     onCheckRoot: () -> Unit,
@@ -298,20 +346,14 @@ private fun OverviewScreen(
                     color = MaterialTheme.colorScheme.primary
                 )
                 Text(
-                    "${Build.MANUFACTURER} ${Build.MODEL}",
+                    deviceIdentity.displayName,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold
                 )
-                Text(
-                    stringResource(
-                        R.string.device_details,
-                        Build.VERSION.RELEASE,
-                        Build.VERSION.SDK_INT,
-                        Build.DEVICE
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                DeviceDetail(R.string.device_model, deviceIdentity.model)
+                DeviceDetail(R.string.device_codename, deviceIdentity.codename)
+                DeviceDetail(R.string.android_version, Build.VERSION.RELEASE)
+                DeviceDetail(R.string.sdk_version, Build.VERSION.SDK_INT.toString())
                 HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     MetricTile(
@@ -553,7 +595,16 @@ private fun PackageRow(app: InstalledApp) {
 }
 
 @Composable
-private fun TuningScreen(modifier: Modifier = Modifier) {
+private fun TuningScreen(
+    modifier: Modifier = Modifier,
+    state: SavedTuningState,
+    result: TuningOperationResult?,
+    isBusy: Boolean,
+    onApplyProfile: (TuningProfile) -> Unit,
+    onSetAnimationScale: (String) -> Unit,
+    onSetBatterySaver: (Boolean) -> Unit,
+    onRestore: () -> Unit
+) {
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -567,40 +618,192 @@ private fun TuningScreen(modifier: Modifier = Modifier) {
             stringResource(R.string.tuning_intro),
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        val profiles = listOf(
-            R.string.profile_balanced to R.string.profile_balanced_description,
-            R.string.profile_battery to R.string.profile_battery_description,
-            R.string.profile_performance to R.string.profile_performance_description
-        )
-        profiles.forEach { (nameResource, descriptionResource) ->
+
+        if (state.activeProfile != null) {
+            AssistChip(
+                onClick = {},
+                enabled = false,
+                label = {
+                    Text(
+                        stringResource(
+                            R.string.active_profile,
+                            stringResource(profileTitleResource(state.activeProfile))
+                        )
+                    )
+                }
+            )
+        }
+
+        TuningProfile.entries.forEach { profile ->
             Card(modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(
+                    Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            stringResource(nameResource),
+                            stringResource(profile.titleResource()),
                             modifier = Modifier.weight(1f),
                             fontWeight = FontWeight.SemiBold
                         )
-                        AssistChip(
-                            onClick = {},
-                            enabled = false,
-                            label = { Text(stringResource(R.string.planned)) }
-                        )
+                        if (state.activeProfile == profile.preferenceValue) {
+                            AssistChip(
+                                onClick = {},
+                                enabled = false,
+                                label = { Text(stringResource(R.string.profile_active)) }
+                            )
+                        }
                     }
                     Text(
-                        stringResource(descriptionResource),
+                        stringResource(profile.descriptionResource()),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodySmall
                     )
+                    Button(
+                        onClick = { onApplyProfile(profile) },
+                        enabled = !isBusy,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(stringResource(R.string.apply_profile))
+                    }
                 }
             }
         }
+
+        SectionHeader(R.string.individual_tweaks)
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    stringResource(R.string.tweak_animations_title),
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    stringResource(R.string.tweak_animations_description),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = { onSetAnimationScale("1.0") },
+                        enabled = !isBusy,
+                        modifier = Modifier.weight(1f)
+                    ) { Text(stringResource(R.string.animation_scale_1x)) }
+                    Button(
+                        onClick = { onSetAnimationScale("0.5") },
+                        enabled = !isBusy,
+                        modifier = Modifier.weight(1f)
+                    ) { Text(stringResource(R.string.animation_scale_half)) }
+                    Button(
+                        onClick = { onSetAnimationScale("0.0") },
+                        enabled = !isBusy,
+                        modifier = Modifier.weight(1f)
+                    ) { Text(stringResource(R.string.animation_scale_off)) }
+                }
+            }
+        }
+
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    stringResource(R.string.tweak_battery_saver_title),
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    stringResource(R.string.tweak_battery_saver_description),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = { onSetBatterySaver(true) },
+                        enabled = !isBusy,
+                        modifier = Modifier.weight(1f)
+                    ) { Text(stringResource(R.string.enable_battery_saver)) }
+                    Button(
+                        onClick = { onSetBatterySaver(false) },
+                        enabled = !isBusy,
+                        modifier = Modifier.weight(1f)
+                    ) { Text(stringResource(R.string.disable_battery_saver)) }
+                }
+            }
+        }
+
+        Card(
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    stringResource(R.string.restore_original_settings),
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    stringResource(R.string.restore_original_description),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Button(
+                    onClick = onRestore,
+                    enabled = state.canRestore && !isBusy,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(stringResource(R.string.restore_original))
+                }
+            }
+        }
+
+        if (isBusy) {
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                Spacer(Modifier.size(8.dp))
+                Text(stringResource(R.string.tuning_in_progress))
+            }
+        }
+        if (result != null) {
+            val resultResource = when (result.code) {
+                TuningResultCode.APPLIED -> R.string.tuning_result_applied
+                TuningResultCode.RESTORED -> R.string.tuning_result_restored
+                TuningResultCode.NO_RESTORE_POINT -> R.string.tuning_result_no_restore
+                TuningResultCode.ROOT_REQUIRED -> R.string.tuning_result_root_required
+                TuningResultCode.READ_FAILED -> R.string.tuning_result_read_failed
+                TuningResultCode.BATTERY_SAVER_CONFLICT -> R.string.tuning_result_battery_saver_conflict
+                TuningResultCode.APPLY_FAILED -> R.string.tuning_result_apply_failed
+                TuningResultCode.VERIFY_FAILED -> R.string.tuning_result_verify_failed
+                TuningResultCode.ROLLBACK_FAILED -> R.string.tuning_result_rollback_failed
+                TuningResultCode.STORAGE_FAILED -> R.string.tuning_result_storage_failed
+            }
+            val resultText = stringResource(resultResource)
+            val resultMessage = result.detail
+                ?.takeIf { it.isNotBlank() }
+                ?.let { "$resultText\n$it" }
+                ?: resultText
+            Text(
+                resultMessage,
+                color = if (result.succeeded) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
+
         Card(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(
-                stringResource(R.string.safety_rule),
+                stringResource(R.string.tuning_safety_note),
                 Modifier.padding(16.dp),
                 style = MaterialTheme.typography.bodySmall
             )
@@ -608,8 +811,47 @@ private fun TuningScreen(modifier: Modifier = Modifier) {
     }
 }
 
+private fun TuningProfile.titleResource(): Int = when (this) {
+    TuningProfile.BALANCED -> R.string.profile_balanced
+    TuningProfile.BATTERY -> R.string.profile_battery
+    TuningProfile.PERFORMANCE -> R.string.profile_performance
+}
+
+private fun TuningProfile.descriptionResource(): Int = when (this) {
+    TuningProfile.BALANCED -> R.string.profile_balanced_description
+    TuningProfile.BATTERY -> R.string.profile_battery_description
+    TuningProfile.PERFORMANCE -> R.string.profile_performance_description
+}
+
+private fun profileTitleResource(profile: String): Int = when (profile) {
+    TuningProfile.BALANCED.preferenceValue -> R.string.profile_balanced
+    TuningProfile.BATTERY.preferenceValue -> R.string.profile_battery
+    TuningProfile.PERFORMANCE.preferenceValue -> R.string.profile_performance
+    else -> R.string.profile_custom
+}
+
 @Composable
-private fun HistoryScreen(modifier: Modifier = Modifier) {
+private fun DeviceDetail(label: Int, value: String) {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            stringResource(label),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall
+        )
+        Text(
+            value,
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.Medium
+        )
+    }
+}
+
+
+@Composable
+private fun HistoryScreen(
+    modifier: Modifier = Modifier,
+    state: SavedTuningState
+) {
     Column(
         modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -619,10 +861,28 @@ private fun HistoryScreen(modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.SemiBold
         )
-        Text(
-            stringResource(R.string.no_changes_applied),
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        if (state.activeProfile == null && !state.canRestore) {
+            Text(
+                stringResource(R.string.no_changes_applied),
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else {
+            if (state.activeProfile != null) {
+                Text(
+                    stringResource(
+                        R.string.active_profile,
+                        stringResource(profileTitleResource(state.activeProfile))
+                    ),
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+            if (state.canRestore) {
+                Text(
+                    stringResource(R.string.restore_point_available),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
         Card(modifier = Modifier.fillMaxWidth()) {
             Text(
                 stringResource(R.string.history_description),

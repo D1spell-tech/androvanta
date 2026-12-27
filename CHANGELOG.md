@@ -4,6 +4,10 @@ Notable project changes are recorded here.
 
 ## Unreleased
 
+- Reduced the adaptive launcher artwork to fit inside the Android icon safe area.
+- Replaced text abbreviations in bottom navigation with Material icons.
+- Added marketing device-name detection with separate model, codename, Android version and SDK fields.
+- Implemented root-gated Balanced / Battery / Performance profiles, individual animation and Battery Saver controls, per-setting restore points and read-back verification.
 - Added adaptive vector launcher branding with the AndroVanta A-mark and an upward accent.
 - Added English and Russian in-app localization, including a system-language option with a persisted app-specific override.
 - Added persistent System / Light / Dark / AMOLED themes and AndroVanta / Colorful / Material You palettes; Material You dynamic colors are enabled on Android 12+.
