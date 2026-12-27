@@ -21,9 +21,16 @@ The workflow run number is used so every published build has a unique, increasin
 
 ## Universal APK
 
-The Android app is currently Kotlin/Jetpack Compose and does not bundle ABI-specific native `.so` libraries. Gradle does not split the APK by ABI. CI inspects the generated APK and fails the universal-APK verification if a native library appears unexpectedly.
+The app is built with Kotlin and Jetpack Compose and currently bundles `libandroidx.graphics.path.so` for all four Android ABIs:
 
-Each GitHub Release contains one APK asset named `AndroVanta.apk`, not separate APK downloads for different CPU architectures. The app package is therefore not tied to a single ABI. This does not replace testing on physical devices; device and OEM compatibility still need to be validated.
+- `arm64-v8a`
+- `armeabi-v7a`
+- `x86`
+- `x86_64`
+
+Gradle does not split the APK by ABI. CI extracts the ABI directory names from the APK and requires the exact four-ABI set above. The universal-APK check fails if any ABI is missing or an unexpected ABI is added without updating the compatibility policy.
+
+Each GitHub Release contains one APK asset named `AndroVanta.apk`, not separate APK downloads for different CPU architectures. This does not replace testing on physical devices; device and OEM compatibility still need to be validated.
 
 ## One-time release signing setup
 
@@ -67,7 +74,7 @@ Repository settings: https://github.com/D1spell-tech/androvanta/settings/secrets
 ## How automatic publishing works
 
 1. A push to any branch or a pull request starts Android lint, JVM unit tests and a release APK build.
-2. CI checks that the APK contains no ABI-specific native libraries, then uploads an unsigned artifact for inspection.
+2. CI verifies that the APK contains native libraries for all four supported ABIs (`arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`), then uploads an unsigned artifact for inspection.
 3. Only a successful run on `main` (or a manual run selected on `main`) starts the release job.
 4. The release job requires the four secrets, signs the verified APK with the persistent key and checks the signature using `apksigner`.
 5. It generates `AndroVanta.apk.sha256`, creates a unique tag such as `v0.1.0+42` and publishes one stable GitHub Release with `AndroVanta.apk` and the checksum.
