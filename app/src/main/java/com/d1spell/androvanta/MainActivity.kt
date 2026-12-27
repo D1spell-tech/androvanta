@@ -150,7 +150,7 @@ private fun AndroVantaApp(
     var rootState by remember { mutableStateOf<RootProbeResult>(RootProbeResult.NotChecked) }
     var apps by remember { mutableStateOf<List<InstalledApp>>(emptyList()) }
     var isScanning by remember { mutableStateOf(false) }
-    var scanError by remember { mutableStateOf<String?>(null) }
+    var scanError by remember { mutableStateOf<Int?>(null) }
 
     fun scanPackages() {
         scope.launch {
@@ -159,7 +159,7 @@ private fun AndroVantaApp(
             try {
                 apps = inventory.scan()
             } catch (_: Exception) {
-                scanError = context.getString(R.string.package_scan_failed)
+                scanError = R.string.package_scan_failed
             } finally {
                 isScanning = false
             }
@@ -426,7 +426,7 @@ private fun PackagesScreen(
     modifier: Modifier = Modifier,
     apps: List<InstalledApp>,
     isScanning: Boolean,
-    error: String?,
+    error: Int?,
     onScan: () -> Unit
 ) {
     var search by rememberSaveable { mutableStateOf("") }
@@ -482,7 +482,7 @@ private fun PackagesScreen(
             }
         }
         if (error != null) {
-            Text(error, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(vertical = 8.dp))
+            Text(stringResource(error), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(vertical = 8.dp))
         }
         if (filteredApps.isEmpty() && !isScanning) {
             Column(
