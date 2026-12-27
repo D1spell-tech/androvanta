@@ -661,10 +661,10 @@ function Write-SummaryLine([string]$Label, [string]$Value, [string]$Color = 'Gra
 
 Write-Host ''
 if ($UseColor) {
-    Write-Host 'DROID TUNE  |  СВОДКА СОСТОЯНИЯ' -ForegroundColor Cyan
+    Write-Host 'ANDROVANTA  |  СВОДКА СОСТОЯНИЯ' -ForegroundColor Cyan
     Write-Host '────────────────────────────────────────────────────' -ForegroundColor DarkGray
 } else {
-    Write-Host 'DROID TUNE  |  СВОДКА СОСТОЯНИЯ'
+    Write-Host 'ANDROVANTA  |  СВОДКА СОСТОЯНИЯ'
     Write-Host '----------------------------------------------------'
 }
 $BatterySummary = if ($null -ne $BatteryLevel) { "$BatteryLevel%" } else { 'н/д' }
