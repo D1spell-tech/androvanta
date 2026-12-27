@@ -1,6 +1,7 @@
 package com.d1spell.androvanta.core
 
 import android.content.Context
+import android.os.PowerManager
 import java.util.concurrent.TimeUnit
 
 enum class TuningProfile(
@@ -49,7 +50,7 @@ object TuningEngine {
     private const val PREFS_NAME = "androvanta_tuning"
     private const val KEY_ACTIVE_PROFILE = "active_profile"
     private const val KEY_SNAPSHOT_PREFIX = "original_"
-    private const val LOW_POWER = "low_power"
+    private const val BATTERY_SAVER = "battery_saver"
     private const val UNSET = "__NULL__"
 
     private val animationKeys = listOf(
@@ -57,7 +58,7 @@ object TuningEngine {
         "transition_animation_scale",
         "animator_duration_scale"
     )
-    private val trackedKeys = animationKeys + LOW_POWER
+    private val trackedKeys = animationKeys + BATTERY_SAVER
     private val allowedAnimationScales = setOf("1.0", "0.5", "0.0")
 
     fun savedState(context: Context): SavedTuningState {
@@ -70,7 +71,7 @@ object TuningEngine {
 
     fun applyProfile(context: Context, profile: TuningProfile): TuningOperationResult {
         val targets = animationTargets(profile.animationScale).toMutableMap()
-        profile.batterySaver?.let { targets[LOW_POWER] = if (it) "1" else "0" }
+        profile.batterySaver?.let { targets[BATTERY_SAVER] = if (it) "1" else "0" }
         return applyTargets(context, profile.preferenceValue, targets)
     }
 
@@ -82,7 +83,7 @@ object TuningEngine {
     }
 
     fun setBatterySaver(context: Context, enabled: Boolean): TuningOperationResult =
-        applyTargets(context, "custom", mapOf(LOW_POWER to if (enabled) "1" else "0"))
+        applyTargets(context, "custom", mapOf(BATTERY_SAVER to if (enabled) "1" else "0"))
 
     fun restore(context: Context): TuningOperationResult {
         if (RootAccess.probe() !is RootProbeResult.Granted) {
@@ -101,14 +102,14 @@ object TuningEngine {
                 "The saved restore point is incomplete."
             )
         }
-        val currentValues = readValues(keys) ?: return TuningOperationResult(
+        val currentValues = readValues(context, keys) ?: return TuningOperationResult(
             TuningResultCode.READ_FAILED,
             "Could not read the current Android settings."
         )
 
-        val restoreFailure = writeAndVerifyAll(originalValues)
+        val restoreFailure = writeAndVerifyAll(context, originalValues)
         if (restoreFailure != null) {
-            val rollbackOk = writeAndVerifyAll(currentValues) == null
+            val rollbackOk = writeAndVerifyAll(context, currentValues) == null
             return if (rollbackOk) {
                 TuningOperationResult(restoreFailure.code, restoreFailure.detail)
             } else {
@@ -140,7 +141,7 @@ object TuningEngine {
             return TuningOperationResult(TuningResultCode.ROOT_REQUIRED)
         }
 
-        val currentValues = readValues(targets.keys) ?: return TuningOperationResult(
+        val currentValues = readValues(context, targets.keys) ?: return TuningOperationResult(
             TuningResultCode.READ_FAILED,
             "Could not read the current Android settings. Nothing was changed."
         )
@@ -164,7 +165,7 @@ object TuningEngine {
             )
         }
 
-        val failure = writeAndVerifyAll(targets)
+        val failure = writeAndVerifyAll(context, targets)
         if (failure != null) {
             val rollbackOk = writeAndVerifyAll(currentValues) == null
             return if (rollbackOk) {
@@ -197,10 +198,15 @@ object TuningEngine {
     private fun animationTargets(scale: String): Map<String, String> =
         animationKeys.associateWith { scale }
 
-    private fun readValues(keys: Collection<String>): Map<String, String>? {
+    private fun isSafeAnimationScale(value: String): Boolean {
+        val numeric = value.toFloatOrNull() ?: return false
+        return numeric.isFinite() && numeric in 0.0f..10.0f
+    }
+
+    private fun readValues(context: Context, keys: Collection<String>): Map<String, String>? {
         val values = linkedMapOf<String, String>()
         for (key in keys) {
-            val value = if (key == LOW_POWER) readBatterySaverMode() else readGlobalSetting(key)
+            val value = if (key == BATTERY_SAVER) readBatterySaverMode(context) else readGlobalSetting(key)
             if (value == null) return null
             values[key] = value
         }
@@ -216,32 +222,27 @@ object TuningEngine {
         return if (value == "null") UNSET else value
     }
 
-    private fun readBatterySaverMode(): String? {
-        val command = runRootCommand("settings get global $LOW_POWER") ?: return null
-        if (command.exitCode != 0) return null
-        return when (command.output.lineSequence().firstOrNull()?.trim()) {
-            "1", "true" -> "1"
-            "0", "false", "null" -> "0"
-            else -> null
-        }
+    private fun readBatterySaverMode(context: Context): String? {
+        val powerManager = context.getSystemService(PowerManager::class.java) ?: return null
+        return if (powerManager.isPowerSaveMode) "1" else "0"
     }
 
-    private fun writeAndVerifyAll(values: Map<String, String>): TuningOperationResult? {
+    private fun writeAndVerifyAll(context: Context, values: Map<String, String>): TuningOperationResult? {
         for ((key, value) in values) {
-            val failure = writeAndVerify(key, value)
+            val failure = writeAndVerify(context, key, value)
             if (failure != null) return failure
         }
         return null
     }
 
-    private fun writeAndVerify(key: String, value: String): TuningOperationResult? {
+    private fun writeAndVerify(context: Context, key: String, value: String): TuningOperationResult? {
         val command = when {
-            key == LOW_POWER && value in setOf("0", "1") -> "cmd power set-mode $value"
-            key == LOW_POWER -> return TuningOperationResult(
+            key == BATTERY_SAVER && value in setOf("0", "1") -> "cmd power set-mode $value"
+            key == BATTERY_SAVER -> return TuningOperationResult(
                 TuningResultCode.APPLY_FAILED,
                 "Invalid Battery Saver state."
             )
-            key in animationKeys && value in allowedAnimationScales ->
+            key in animationKeys && isSafeAnimationScale(value) ->
                 "settings put global $key $value"
             key in animationKeys && value == UNSET ->
                 "settings delete global $key"
@@ -262,7 +263,7 @@ object TuningEngine {
             )
         }
 
-        val actual = if (key == LOW_POWER) readBatterySaverMode() else readGlobalSetting(key)
+        val actual = if (key == BATTERY_SAVER) readBatterySaverMode(context) else readGlobalSetting(key)
         if (actual == null || actual != value) {
             return TuningOperationResult(
                 TuningResultCode.VERIFY_FAILED,
