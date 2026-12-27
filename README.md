@@ -6,7 +6,7 @@
   <a href="https://github.com/D1spell-tech/androvanta/releases/latest"><img src="https://img.shields.io/github/v/release/D1spell-tech/androvanta.svg?logo=github&amp;display_name=tag" alt="Latest release" /></a>
   <a href="https://github.com/D1spell-tech/androvanta/actions/workflows/android.yml"><img src="https://github.com/D1spell-tech/androvanta/actions/workflows/android.yml/badge.svg?branch=main" alt="Android CI" /></a>
   <a href="https://github.com/D1spell-tech/androvanta/actions/workflows/ci.yml"><img src="https://github.com/D1spell-tech/androvanta/actions/workflows/ci.yml/badge.svg?branch=main" alt="CLI CI" /></a>
-  <a href="https://github.com/D1spell-tech/androvanta/releases"><img src="https://img.shields.io/github/downloads/D1spell-tech/androvanta/total.svg?label=downloads" alt="Downloads" /></a>
+  <a href="https://github.com/D1spell-tech/androvanta/releases"><img src="https://raw.githubusercontent.com/D1spell-tech/androvanta/main/.github/badges/downloads.svg" alt="Downloads" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/D1spell-tech/androvanta.svg" alt="License" /></a>
   <a href="https://developer.android.com/about/versions/oreo"><img src="https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-3DDC84.svg?logo=android&amp;logoColor=white" alt="Minimum Android" /></a>
   <a href="https://developer.android.com/about/versions/16"><img src="https://img.shields.io/badge/Target%20Android-16%20(API%2036)-3DDC84.svg?logo=android&amp;logoColor=white" alt="Target Android" /></a>
