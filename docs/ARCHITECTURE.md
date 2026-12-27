@@ -17,7 +17,7 @@ The long-term goal is one operation registry and one semantic safety contract. T
 | Bash CLI | Existing diagnostic engine, Xiaomi 14T compatibility gate, package/AppOps/settings snapshot and rollback, selected optional tweaks | Shared JSON operation registry; general OEM capability profiles |
 | Windows CLI | Existing ADB implementation, package/AppOps/settings snapshot and rollback, Windows diagnostics | Full parity with Bash optional features and shared operation engine |
 | Engine contract | Typed JSON schema, design document and safety requirements | Runtime validator, planners, executors, journal and shared client adapters |
-| Android release | Gradle Android application module and CI / signed tag-release workflow | A published APK; this requires CI to pass and the permanent signing keystore secrets to be configured |
+| Android release | Gradle Android application module, lint/tests, universal APK verification and automatic main-branch release workflow | First signed public APK; requires permanent signing keystore secrets and a successful main-branch run |
 
 ## Runtime target
 
