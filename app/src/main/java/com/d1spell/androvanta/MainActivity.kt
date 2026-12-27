@@ -212,12 +212,12 @@ private fun OverviewScreen(
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("DEVICE SNAPSHOT", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                 Text(
-                    "\${Build.MANUFACTURER} \${Build.MODEL}",
+                    "${Build.MANUFACTURER} ${Build.MODEL}",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    "\${Build.VERSION.RELEASE} · API \${Build.VERSION.SDK_INT} · \${Build.DEVICE}",
+                    "${Build.VERSION.RELEASE} · API ${Build.VERSION.SDK_INT} · ${Build.DEVICE}",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -361,7 +361,7 @@ private fun PackagesScreen(
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "\${filteredApps.size} packages",
+                "${filteredApps.size} packages",
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f)
