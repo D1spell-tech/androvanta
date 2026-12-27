@@ -49,6 +49,8 @@ A real apply is gated to Xiaomi 14T (degas), Android 16 and HyperOS 3 with offic
 
 ## Quick start
 
+The branded `androvanta` launcher delegates to the retained `optimize.sh` implementation. The original `optimize.sh` and `windows/optimize.cmd` commands remain supported for compatibility.
+
 Clone the repository and enter its directory before following the platform-specific instructions:
 
 ```sh
@@ -69,14 +71,14 @@ cd droid-tune
 
    ```sh
    chmod +x optimize.sh androvanta
-   ./optimize.sh diagnose
-   ./optimize.sh apply --dry-run
+   ./androvanta diagnose
+   ./androvanta apply --dry-run
    ```
 
 4. Review the report and proposed package actions. Run a real apply only when you understand the changes:
 
    ```sh
-   ./optimize.sh apply
+   ./androvanta apply
    ```
 
 The script looks for rish in PATH, ~/rish, ~/bin/rish and $PREFIX/bin/rish. If needed, obtain it from the official [Shizuku rish directory](https://github.com/RikkaApps/Shizuku/tree/master/rish), not from third-party mirrors.
@@ -85,9 +87,9 @@ The script looks for rish in PATH, ~/rish, ~/bin/rish and $PREFIX/bin/rish. If n
 
 ```sh
 chmod +x optimize.sh androvanta
-./optimize.sh diagnose
-./optimize.sh apply --dry-run
-./optimize.sh apply
+./androvanta diagnose
+./androvanta apply --dry-run
+./androvanta apply
 ```
 
 ### Linux / macOS with ADB
@@ -95,9 +97,9 @@ chmod +x optimize.sh androvanta
 Install Android Platform Tools, enable USB debugging and accept the device RSA prompt:
 
 ```sh
-./optimize.sh diagnose
-./optimize.sh apply --dry-run
-./optimize.sh apply --serial=DEVICE_SERIAL
+./androvanta diagnose
+./androvanta apply --dry-run
+./androvanta apply --serial=DEVICE_SERIAL
 ```
 
 ADB_SERIAL can be used instead of --serial. The connection check uses the selected serial too.
@@ -108,10 +110,10 @@ Add adb.exe to PATH, or place it in platform-tools under the repository root:
 
 ```bat
 windows\androvanta.cmd diagnose
-windows\optimize.cmd diagnose
-windows\optimize.cmd apply --dry-run
-windows\optimize.cmd apply
-windows\optimize.cmd restore snapshots\SNAPSHOT_ID
+windows\androvanta.cmd diagnose
+windows\androvanta.cmd apply --dry-run
+windows\androvanta.cmd apply
+windows\androvanta.cmd restore snapshots\SNAPSHOT_ID
 ```
 
 Set ADB_SERIAL to select a device. Windows currently supports the ADB workflow, --dry-run, --dns HOST, --trim-caches, --disable-mobile-data-always-on and --allow-unsupported-device. Bash-only options --compile and --force-overlay-disable are not available in CMD. The app freezer is probed read-only and is not enabled automatically.
