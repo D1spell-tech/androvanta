@@ -1,5 +1,7 @@
-// Adapted from the Shizuku shell-service AIDL contract in cyb3rl00m/prune-debloater (GPL-3.0).
-// Modified for AndroVanta on 2026-12-28; see docs/INSPIRATION.md and licenses/PRUNE-GPL-3.0.txt.
+// Portions adapted from cyb3rl00m/prune-debloater (GPL-3.0).
+// AndroVanta modifications Copyright (C) 2026 D1spell-tech.
+// SPDX-License-Identifier: GPL-3.0-only
+// Source history and attribution: THIRD_PARTY_NOTICES.md. Full terms: LICENSE.
 
 package com.d1spell.androvanta;
 

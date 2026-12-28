@@ -1,10 +1,11 @@
 /*
- * Adapted from the privileged-shell transport implementation in
- * cyb3rl00m/prune-debloater (GPL-3.0):
+ * Portions adapted from cyb3rl00m/prune-debloater (GPL-3.0):
  * https://github.com/cyb3rl00m/prune-debloater
  *
- * Modified for AndroVanta on 2026-12-28. See docs/INSPIRATION.md and
- * licenses/PRUNE-GPL-3.0.txt for attribution and license information.
+ * AndroVanta modifications Copyright (C) 2026 D1spell-tech.
+ * SPDX-License-Identifier: GPL-3.0-only
+ * Source history and attribution: THIRD_PARTY_NOTICES.md.
+ * Full distribution license: LICENSE.
  */
 
 package com.d1spell.androvanta.core.access
