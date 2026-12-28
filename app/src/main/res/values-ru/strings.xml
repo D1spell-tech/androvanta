@@ -283,6 +283,20 @@
     <string name="uad_risk_high">Высокий</string>
     <string name="uad_risk_critical">Критический</string>
     <string name="uad_risk_unknown">Неизвестен</string>
+    <string name="app_updates_title">Обновления приложения</string>
+    <string name="app_updates_description">При запуске AndroVanta автоматически проверяет последний стабильный релиз GitHub. Перед установкой скачанный APK сверяется с контрольной суммой SHA-256 релиза, а его пакет и версия проверяются. Android запросит подтверждение установки.</string>
+    <string name="check_for_updates">Проверить обновления</string>
+    <string name="checking_for_updates">Проверка GitHub Releases…</string>
+    <string name="app_update_not_checked">Статус обновлений ещё не проверялся.</string>
+    <string name="app_up_to_date">Установлена актуальная версия. Последний релиз: %1$s.</string>
+    <string name="app_update_available">Доступна новая версия %1$s.</string>
+    <string name="app_update_check_failed">Не удалось проверить обновления: %1$s</string>
+    <string name="download_update">Скачать обновление</string>
+    <string name="downloading_update">Загрузка и проверка… %1$d%%</string>
+    <string name="install_downloaded_update">Установить скачанное обновление</string>
+    <string name="update_download_ready">APK скачан, контрольная сумма SHA-256 совпадает.</string>
+    <string name="update_unknown_sources_required">Разреши AndroVanta устанавливать неизвестные приложения в настройках Android, затем снова нажми «Установить скачанное обновление». Android всё равно запросит подтверждение установки.</string>
+    <string name="update_action_failed">Не удалось выполнить обновление: %1$s</string>
     <string name="settings_legal_notice">Copyright (C) 2026 D1spell-tech. Свободное ПО по GPL-3.0-only: распространение и изменение разрешены. Без гарантий.</string>
     <string name="open_license">Открыть текст лицензии</string>
 </resources>
