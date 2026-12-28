@@ -16,7 +16,7 @@ Ideas studied:
 - per-boot journaling and explicit restore;
 - deterministic execution instead of unconstrained shell commands.
 
-The Android shell transport now includes an adaptation of Prune's Shizuku UserService + remote-process fallback, root shell, AIDL shell service and access-state coordination. These files are marked in source and distributed under the compatible GPL-3.0 terms; see [DATA_SOURCES.md](DATA_SOURCES.md) and [licenses/PRUNE-GPL-3.0.txt](../licenses/PRUNE-GPL-3.0.txt).
+The upstream repository declares GPL-3.0. Any future direct code reuse must retain the required notices and be reviewed for license compatibility with AndroVanta's GPL-3.0-only licensing.
 
 ### Prune
 
@@ -30,7 +30,7 @@ Ideas studied:
 - a transaction history with read-back verification and undo;
 - a searchable package inventory with filters.
 
-The upstream repository declares GPL-3.0. Any future direct code reuse must retain the required notices and be reviewed for license compatibility with AndroVanta's GPL-3.0-only licensing.
+The Android shell transport now includes an adaptation of Prune's Shizuku UserService + remote-process fallback, root shell, AIDL shell service and access-state coordination. These files are marked in source and distributed under the compatible GPL-3.0 terms; see [DATA_SOURCES.md](DATA_SOURCES.md) and [licenses/PRUNE-GPL-3.0.txt](../licenses/PRUNE-GPL-3.0.txt).
 
 ### D-bloater
 
