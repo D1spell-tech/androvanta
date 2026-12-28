@@ -281,6 +281,20 @@
     <string name="uad_risk_high">High</string>
     <string name="uad_risk_critical">Critical</string>
     <string name="uad_risk_unknown">Unknown</string>
+    <string name="app_updates_title">App updates</string>
+    <string name="app_updates_description">AndroVanta checks the latest stable GitHub release when the app starts. Before installation, the downloaded APK is checked against the release SHA-256 checksum and its package identity and version are verified. Android will ask you to confirm installation.</string>
+    <string name="check_for_updates">Check for updates</string>
+    <string name="checking_for_updates">Checking GitHub Releases…</string>
+    <string name="app_update_not_checked">Update status has not been checked yet.</string>
+    <string name="app_up_to_date">You are up to date. Latest release: %1$s.</string>
+    <string name="app_update_available">New version %1$s is available.</string>
+    <string name="app_update_check_failed">Could not check for updates: %1$s</string>
+    <string name="download_update">Download update</string>
+    <string name="downloading_update">Downloading and verifying… %1$d%%</string>
+    <string name="install_downloaded_update">Install downloaded update</string>
+    <string name="update_download_ready">APK downloaded and SHA-256 verified.</string>
+    <string name="update_unknown_sources_required">Allow AndroVanta to install unknown apps in Android settings, then tap Install downloaded update again. Android will still ask you to confirm installation.</string>
+    <string name="update_action_failed">Update action failed: %1$s</string>
     <string name="settings_legal_notice">Copyright (C) 2026 D1spell-tech. Free software under GPL-3.0-only; redistribution and modification are permitted. No warranty.</string>
     <string name="open_license">View license</string>
 </resources>
