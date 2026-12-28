@@ -96,7 +96,7 @@
     <string name="tuning_result_rollback_failed">A failure occurred and automatic rollback could not be fully verified. Use Restore and inspect the device.</string>
     <string name="tuning_result_storage_failed">The local restore point could not be saved or updated.</string>
     <string name="restore_point_available">A local restore point is saved for the modified settings.</string>
-    <string name="tuning_safety_note">The Performance profile only removes UI animation delays; it does not increase processor or graphics clocks. Battery Saver is Android's own power mode and may limit background activity. AndroVanta refuses to toggle it while an automatic trigger or Dynamic Power Savings is configured because that can snooze an automatic policy. Additional developer settings can affect graphics, battery use, background scanning and app lifecycle; read each warning before applying. Maintenance actions are not fully reversible. Restore returns settings captured by AndroVanta, not later manual changes.</string>
+    <string name="tuning_safety_note">The Performance profile only removes UI animation delays; it does not increase processor or graphics clocks. Battery Saver is Android’s own power mode and may limit background activity. AndroVanta refuses to toggle it while an automatic trigger or Dynamic Power Savings is configured because that can snooze an automatic policy. Additional developer settings can affect graphics, battery use, background scanning and app lifecycle; read each warning before applying. Maintenance actions are not fully reversible. Restore returns settings captured by AndroVanta, not later manual changes.</string>
     <string name="safety_rule">Safety: every persistent setting is chosen from a fixed allowlist, snapshotted locally before its first change and read back for verification. Package actions use validated Package Manager commands and a shared protected-package policy. Experimental options and one-time maintenance tasks carry separate warnings. CPU/GPU clocks, voltage tables, thermal limits, Power HAL settings and arbitrary sysfs paths are not modified.</string>
     <string name="change_history">Change history</string>
     <string name="no_changes_applied">No AndroVanta system tweaks have been applied.</string>
@@ -198,7 +198,7 @@
     <string name="refresh_rate_unavailable">No supported display modes could be read from this device.</string>
     <string name="refresh_rate_warning">Locking the display to a higher refresh rate can increase power consumption. Restore the system default to return to adaptive behaviour.</string>
     <string name="maintenance_title">One-time maintenance tasks</string>
-    <string name="maintenance_description">These commands request Android's cache, storage or ART maintenance jobs. They are not regular reversible settings.</string>
+    <string name="maintenance_description">These commands request Android’s cache, storage or ART maintenance jobs. They are not regular reversible settings.</string>
     <string name="maintenance_trim_caches">Trim app caches</string>
     <string name="maintenance_storage">Run storage idle maintenance</string>
     <string name="maintenance_dexopt">Run background app optimisation</string>
@@ -229,10 +229,10 @@
     <string name="disable_blur">Disable blur</string>
     <string name="enable_blur">Enable blur</string>
     <string name="loading_permissions">Loading app permissions…</string>
-    <string name="permissions_load_failed">The app's permissions could not be read.</string>
+    <string name="permissions_load_failed">The app’s permissions could not be read.</string>
     <string name="tweak_hw_overlays_title">Disable hardware overlays</string>
     <string name="tweak_hw_overlays_description">Forces GPU composition instead of hardware overlay planes. May increase GPU load and power use or cause visual glitches on some devices.</string>
-    <string name="tweak_always_finish_title">Don't keep activities</string>
+    <string name="tweak_always_finish_title">Don’t keep activities</string>
     <string name="tweak_always_finish_description">Developer option: destroys an activity as soon as you leave it. Apps may reload repeatedly and unsaved state or work can be lost. Use mainly for testing.</string>
     <string name="confirm_risky_tweak_title">Confirm advanced system tweak</string>
     <string name="confirm_hw_overlays">Applying this setting disables hardware overlays and forces GPU composition. It can increase GPU workload, heat and battery use or introduce display artifacts. AndroVanta saves the previous setting so it can be restored.</string>
