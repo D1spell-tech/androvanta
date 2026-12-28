@@ -268,4 +268,17 @@
     <string name="apply_changes">Confirm and apply all</string>
     <string name="restore_confirm_title">Restore original settings?</string>
     <string name="restore_confirm_description">AndroVanta will restore the values saved before its first changes. Later manual changes to these settings may also be overwritten.</string>
+    <string name="package_last_used">Last used: %1$s</string>
+    <string name="package_last_used_unknown">Unavailable (usage access not granted or no usage record)</string>
+    <string name="grant_usage_access">Grant usage access</string>
+    <string name="uad_unclassified">Unclassified</string>
+    <string name="uad_recommendation_remove">Removal is recommended by UAD-ng</string>
+    <string name="uad_recommendation_advanced">Only remove if you understand the consequences</string>
+    <string name="uad_recommendation_keep">Keep; removal is expert-level or unsafe</string>
+    <string name="uad_recommendation_unknown">No recommendation</string>
+    <string name="uad_risk_low">Low</string>
+    <string name="uad_risk_medium">Medium</string>
+    <string name="uad_risk_high">High</string>
+    <string name="uad_risk_critical">Critical</string>
+    <string name="uad_risk_unknown">Unknown</string>
 </resources>

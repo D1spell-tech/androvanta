@@ -52,7 +52,6 @@ class PackageInventory(context: Context) {
                 uad = uadDatabase.find(packageName),
                 versionName = runCatching { pm.getPackageInfo(packageName, 0).versionName }.getOrNull(),
                 lastUsedTime = usageByPackage[packageName]?.takeIf { it > 0L },
-                versionName = runCatching { pm.getPackageInfo(packageName, 0).versionName }.getOrNull(),
             )
         }.sortedWith(compareBy<InstalledApp>({ it.classification.ordinal }, { it.label.lowercase() }))
     }

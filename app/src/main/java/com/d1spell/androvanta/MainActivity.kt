@@ -895,6 +895,7 @@ private fun PackageDetailDialog(
     onUninstallForUser: () -> Unit,
     onSetPermission: (PackagePermission, Boolean) -> Unit
 ) {
+    val context = LocalContext.current
     var pendingAction by remember(app.packageName) { mutableStateOf<String?>(null) }
     var showActionConfirm by remember(app.packageName) { mutableStateOf(false) }
 

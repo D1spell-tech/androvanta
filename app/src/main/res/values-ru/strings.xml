@@ -270,4 +270,17 @@
     <string name="apply_changes">Подтвердить и применить всё</string>
     <string name="restore_confirm_title">Восстановить исходные настройки?</string>
     <string name="restore_confirm_description">AndroVanta вернёт значения, сохранённые перед первым изменением. Более поздние ручные изменения этих параметров также могут быть перезаписаны.</string>
+    <string name="package_last_used">Последнее использование: %1$s</string>
+    <string name="package_last_used_unknown">Нет данных (не выдан доступ к статистике использования или история отсутствует)</string>
+    <string name="grant_usage_access">Предоставить доступ к статистике использования</string>
+    <string name="uad_unclassified">Не классифицировано</string>
+    <string name="uad_recommendation_remove">UAD-ng рекомендует рассмотреть удаление</string>
+    <string name="uad_recommendation_advanced">Удалять только при понимании возможных последствий</string>
+    <string name="uad_recommendation_keep">Оставить: удаление экспертного уровня или небезопасно</string>
+    <string name="uad_recommendation_unknown">Рекомендация отсутствует</string>
+    <string name="uad_risk_low">Низкий</string>
+    <string name="uad_risk_medium">Средний</string>
+    <string name="uad_risk_high">Высокий</string>
+    <string name="uad_risk_critical">Критический</string>
+    <string name="uad_risk_unknown">Неизвестен</string>
 </resources>
