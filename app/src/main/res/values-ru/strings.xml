@@ -130,7 +130,7 @@
     <string name="shizuku_shell_active">Shizuku подключён как Android shell (UID 2000). Это уровень ADB, не root.</string>
     <string name="shizuku_too_old">Сервер Shizuku устарел. Обнови Shizuku и перезапусти его службу.</string>
     <string name="shizuku_permission_needed">Сервер Shizuku запущен, но AndroVanta ещё не получил разрешение.</string>
-    <string name="access_features_hidden">Вкладки «Твики» и «История» скрыты, пока не будет доступен Shizuku или root.</string>
+    <string name="access_features_hidden">Вкладка «Твики» скрыта, пока не будет доступен Shizuku или root. История релизов доступна без привилегий.</string>
     <string name="grant_shizuku_permission">Разрешить доступ Shizuku</string>
     <string name="connect_shizuku">Подключить Shizuku</string>
     <string name="request_root_access">Запросить root-доступ</string>
