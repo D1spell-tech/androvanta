@@ -2,6 +2,7 @@ package com.d1spell.androvanta.core
 
 import android.content.Context
 import org.json.JSONObject
+import java.util.Locale
 
 /**
  * Offline community descriptions from the UAD-ng package dataset.
@@ -15,12 +16,21 @@ class UadPackageDatabase(context: Context) {
                 .bufferedReader(Charsets.UTF_8)
                 .use { it.readText() }
             val root = JSONObject(text)
+            val russianDescriptions = if (Locale.getDefault().language == "ru") {
+                runCatching {
+                    val localized = context.applicationContext.assets.open("packages_uad_ru.json")
+                        .bufferedReader(Charsets.UTF_8).use { it.readText() }
+                    JSONObject(localized)
+                }.getOrNull()
+            } else null
             buildMap(root.length()) {
                 val keys = root.keys()
                 while (keys.hasNext()) {
                     val packageName = keys.next()
                     val value = root.optJSONObject(packageName) ?: continue
-                    val description = value.optString("d").trim()
+                    val sourceDescription = value.optString("d").trim()
+                    val description = russianDescriptions?.optString(packageName)
+                        ?.takeIf { it.isNotBlank() && it != "null" } ?: sourceDescription
                     if (description.isBlank()) continue
                     put(
                         packageName,

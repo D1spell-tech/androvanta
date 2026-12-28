@@ -979,6 +979,18 @@ private fun PackageDetailDialog(
                 }
 
                 HorizontalDivider()
+                Text(stringResource(R.string.package_metadata_title), fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.package_version, app.versionName ?: stringResource(R.string.package_version_unknown)),
+                    style = MaterialTheme.typography.bodySmall)
+                app.uad?.let { entry ->
+                    Text(stringResource(R.string.package_recommendation, uadRecommendationLabel(entry.removalCode)),
+                        style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.package_cleanup_level, uadRemovalLabel(entry.removalCode)),
+                        style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.package_risk, uadRiskLabel(entry.removalCode)),
+                        style = MaterialTheme.typography.bodySmall)
+                }
+                HorizontalDivider()
                 Text(stringResource(R.string.package_actions_title), fontWeight = FontWeight.SemiBold)
                 if (privileged) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1106,6 +1118,21 @@ private fun supportedRefreshRates(context: Context): List<Int> = runCatching {
         ?.sorted()
         .orEmpty()
 }.getOrDefault(emptyList())
+
+private fun uadRecommendationLabel(code: String): String = when (code) {
+    "r" -> "Рассмотреть удаление"
+    "a" -> "Только при понимании последствий"
+    "e", "u" -> "Оставить"
+    else -> "Нет рекомендации"
+}
+
+private fun uadRiskLabel(code: String): String = when (code) {
+    "r" -> "Низкий"
+    "a" -> "Средний"
+    "e" -> "Высокий"
+    "u" -> "Критический"
+    else -> "Неизвестен"
+}
 
 private fun uadRemovalLabel(code: String): String = when (code) {
     "r" -> "Recommended"

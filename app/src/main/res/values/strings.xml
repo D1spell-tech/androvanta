@@ -237,4 +237,11 @@
     <string name="confirm_risky_tweak_title">Confirm advanced system tweak</string>
     <string name="confirm_hw_overlays">Applying this setting disables hardware overlays and forces GPU composition. It can increase GPU workload, heat and battery use or introduce display artifacts. AndroVanta saves the previous setting so it can be restored.</string>
     <string name="confirm_always_finish_activities">This setting destroys activities immediately after you leave them. Apps may repeatedly restart, lose unsaved state or interrupt workflows. Only enable it when deliberately testing Android activity lifecycle behaviour.</string>
+
+    <string name="package_metadata_title">Package information</string>
+    <string name="package_version">Version: %1$s</string>
+    <string name="package_version_unknown">Unknown</string>
+    <string name="package_recommendation">UAD-ng recommendation: %1$s</string>
+    <string name="package_cleanup_level">Cleanup level: %1$s</string>
+    <string name="package_risk">Removal risk: %1$s</string>
 </resources>

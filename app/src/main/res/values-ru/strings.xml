@@ -239,4 +239,11 @@
     <string name="confirm_risky_tweak_title">Подтверждение экспериментального твика</string>
     <string name="confirm_hw_overlays">Параметр отключает аппаратные наложения и принудительно использует GPU для композиции интерфейса. Это может увеличить нагрузку на GPU, нагрев и расход батареи или вызвать артефакты изображения. AndroVanta сохранит исходное значение для восстановления.</string>
     <string name="confirm_always_finish_activities">Параметр уничтожает Activity сразу после ухода с неё. Приложения могут постоянно перезапускаться, терять несохранённое состояние и прерывать работу. Включай это только для осознанного тестирования жизненного цикла Android Activity.</string>
+
+    <string name="package_metadata_title">Сведения о пакете</string>
+    <string name="package_version">Версия: %1$s</string>
+    <string name="package_version_unknown">Неизвестна</string>
+    <string name="package_recommendation">Рекомендация UAD-ng: %1$s</string>
+    <string name="package_cleanup_level">Уровень очистки: %1$s</string>
+    <string name="package_risk">Риск удаления: %1$s</string>
 </resources>

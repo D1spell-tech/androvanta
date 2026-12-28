@@ -42,6 +42,7 @@ class PackageInventory(context: Context) {
                 classification = PackageClassification.classify(packageName, isSystem),
                 icon = runCatching { iconBitmap(pm.getApplicationIcon(info)) }.getOrNull(),
                 uad = uadDatabase.find(packageName),
+                versionName = runCatching { pm.getPackageInfo(packageName, 0).versionName }.getOrNull(),
             )
         }.sortedWith(compareBy<InstalledApp>({ it.classification.ordinal }, { it.label.lowercase() }))
     }
