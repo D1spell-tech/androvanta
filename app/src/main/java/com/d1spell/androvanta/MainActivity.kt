@@ -1188,10 +1188,10 @@ private fun TuningScreen(
                         Text(stringResource(toggle.descriptionResource()), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(onClick = { onSetToggle(toggle, true) }, enabled = !isBusy, modifier = Modifier.weight(1f)) {
-                                Text(stringResource(R.string.enable))
+                                Text(stringResource(if (toggle == TuningToggle.WINDOW_BLURS) R.string.disable_blur else R.string.enable))
                             }
                             OutlinedButton(onClick = { onSetToggle(toggle, false) }, enabled = !isBusy, modifier = Modifier.weight(1f)) {
-                                Text(stringResource(R.string.disable))
+                                Text(stringResource(if (toggle == TuningToggle.WINDOW_BLURS) R.string.enable_blur else R.string.disable))
                             }
                         }
                     }
