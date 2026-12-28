@@ -1,3 +1,10 @@
+/*
+ * Command-array shell interface and validated Package Manager command builders
+ * adapted from cyb3rl00m/prune-debloater (GPL-3.0).
+ * Modified for AndroVanta on 2026-12-28; see docs/INSPIRATION.md and
+ * licenses/PRUNE-GPL-3.0.txt.
+ */
+
 package com.d1spell.androvanta.core.access
 
 data class ShellResult(
