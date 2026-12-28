@@ -1,3 +1,12 @@
+/*
+ * Adapted from the privileged-shell transport implementation in
+ * cyb3rl00m/prune-debloater (GPL-3.0):
+ * https://github.com/cyb3rl00m/prune-debloater
+ *
+ * Modified for AndroVanta on 2026-12-28. See docs/INSPIRATION.md and
+ * licenses/PRUNE-GPL-3.0.txt for attribution and license information.
+ */
+
 package com.d1spell.androvanta.core.access
 
 import android.content.Context
