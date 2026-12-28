@@ -128,7 +128,7 @@
     <string name="shizuku_shell_active">Shizuku is connected as Android shell (UID 2000). This is ADB-level access, not root.</string>
     <string name="shizuku_too_old">The Shizuku server is too old. Update Shizuku and restart its service.</string>
     <string name="shizuku_permission_needed">The Shizuku server is running, but AndroVanta has not been granted access yet.</string>
-    <string name="access_features_hidden">Tuning and change history are hidden until Shizuku or root access is available.</string>
+    <string name="access_features_hidden">Tuning is hidden until Shizuku or root access is available. Release history remains available.</string>
     <string name="grant_shizuku_permission">Grant Shizuku permission</string>
     <string name="connect_shizuku">Connect Shizuku</string>
     <string name="request_root_access">Request root access</string>
