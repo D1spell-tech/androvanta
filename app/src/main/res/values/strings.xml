@@ -230,4 +230,11 @@
     <string name="enable_blur">Enable blur</string>
     <string name="loading_permissions">Loading app permissions…</string>
     <string name="permissions_load_failed">The app's permissions could not be read.</string>
+    <string name="tweak_hw_overlays_title">Disable hardware overlays</string>
+    <string name="tweak_hw_overlays_description">Forces GPU composition instead of hardware overlay planes. May increase GPU load and power use or cause visual glitches on some devices.</string>
+    <string name="tweak_always_finish_title">Don't keep activities</string>
+    <string name="tweak_always_finish_description">Developer option: destroys an activity as soon as you leave it. Apps may reload repeatedly and unsaved state or work can be lost. Use mainly for testing.</string>
+    <string name="confirm_risky_tweak_title">Confirm advanced system tweak</string>
+    <string name="confirm_hw_overlays">Applying this setting disables hardware overlays and forces GPU composition. It can increase GPU workload, heat and battery use or introduce display artifacts. AndroVanta saves the previous setting so it can be restored.</string>
+    <string name="confirm_always_finish_activities">This setting destroys activities immediately after you leave them. Apps may repeatedly restart, lose unsaved state or interrupt workflows. Only enable it when deliberately testing Android activity lifecycle behaviour.</string>
 </resources>
