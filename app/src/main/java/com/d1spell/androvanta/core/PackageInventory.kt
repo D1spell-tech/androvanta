@@ -65,11 +65,7 @@ class PackageInventory(context: Context) {
             val granted = index < flags.size &&
                 (flags[index] and PackageInfo.REQUESTED_PERMISSION_GRANTED) != 0
             val dangerous = runCatching {
-                val permissionInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    pm.getPermissionInfo(permission, PackageManager.PermissionInfoFlags.of(0))
-                } else {
-                    pm.getPermissionInfo(permission, 0)
-                }
+                pm.getPermissionInfo(permission, 0)
                 (permissionInfo.protectionLevel and PermissionInfo.PROTECTION_MASK_BASE) ==
                     PermissionInfo.PROTECTION_DANGEROUS
             }.getOrDefault(false)
