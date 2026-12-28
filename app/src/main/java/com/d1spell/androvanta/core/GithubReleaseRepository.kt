@@ -17,14 +17,26 @@ data class GithubRelease(
 
 /**
  * Reads public GitHub Releases without authentication.
- * API order is deliberately ignored: some releases can be created or published out of tag order.
+ * API order is deliberately ignored: releases can be created or published out of tag order.
  */
 object GithubReleaseRepository {
     private const val RELEASES_URL =
-        "https://api.github.com/repos/D1spell-tech/androvanta/releases?per_page=100&page=1"
+        "https://api.github.com/repos/D1spell-tech/androvanta/releases?per_page=100&page="
 
     suspend fun load(): List<GithubRelease> = withContext(Dispatchers.IO) {
-        val connection = (URL(RELEASES_URL).openConnection() as HttpURLConnection).apply {
+        val all = mutableListOf<GithubRelease>()
+        // 10 pages (up to 1,000 releases) keeps a complete practical history without unbounded requests.
+        for (page in 1..10) {
+            val body = fetchPage(page)
+            val itemCount = JSONArray(body).length()
+            all += parseAndSort(body)
+            if (itemCount < PAGE_SIZE) break
+        }
+        sortReleases(all)
+    }
+
+    private fun fetchPage(page: Int): String {
+        val connection = (URL(RELEASES_URL + page).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = 12_000
             readTimeout = 12_000
@@ -41,8 +53,7 @@ object GithubReleaseRepository {
                         detail.takeIf(String::isNotBlank)?.let { ": ${it.take(240)}" }.orEmpty()
                 )
             }
-            val body = connection.inputStream.bufferedReader().use { it.readText() }
-            parseAndSort(body)
+            return connection.inputStream.bufferedReader().use { it.readText() }
         } finally {
             connection.disconnect()
         }
@@ -56,8 +67,8 @@ object GithubReleaseRepository {
                 if (item.optBoolean("draft", false) || item.optBoolean("prerelease", false)) continue
                 val tag = item.optString("tag_name").takeIf(String::isNotBlank) ?: continue
                 val timestamp = item.optString("published_at")
-                    .takeIf(String::isNotBlank)
-                    ?: item.optString("created_at").takeIf(String::isNotBlank)
+                    .takeIf { it.isNotBlank() && it != "null" }
+                    ?: item.optString("created_at").takeIf { it.isNotBlank() && it != "null" }
                     ?: continue
                 val instant = runCatching { Instant.parse(timestamp) }.getOrNull() ?: continue
                 val url = item.optString("html_url").takeIf(String::isNotBlank) ?: continue
@@ -146,4 +157,6 @@ object GithubReleaseRepository {
             }
         }
     }
+
+    private const val PAGE_SIZE = 100
 }
