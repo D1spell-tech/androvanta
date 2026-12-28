@@ -1,6 +1,7 @@
 package com.d1spell.androvanta.core
 
 import android.content.Context
+import android.app.usage.UsageStatsManager
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
@@ -24,6 +25,13 @@ class PackageInventory(context: Context) {
     @Suppress("DEPRECATION")
     suspend fun scan(): List<InstalledApp> = withContext(Dispatchers.IO) {
         val pm = appContext.packageManager
+        val now = System.currentTimeMillis()
+        val usageByPackage = runCatching {
+            (appContext.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager)
+                .queryUsageStats(UsageStatsManager.INTERVAL_BEST, now - 365L * 24 * 60 * 60 * 1000, now)
+                .groupBy { it.packageName }
+                .mapValues { (_, entries) -> entries.maxOfOrNull { it.lastTimeUsed } ?: 0L }
+        }.getOrDefault(emptyMap())
         val applications = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             pm.getInstalledApplications(PackageManager.ApplicationInfoFlags.of(0))
         } else {
@@ -42,6 +50,8 @@ class PackageInventory(context: Context) {
                 classification = PackageClassification.classify(packageName, isSystem),
                 icon = runCatching { iconBitmap(pm.getApplicationIcon(info)) }.getOrNull(),
                 uad = uadDatabase.find(packageName),
+                versionName = runCatching { pm.getPackageInfo(packageName, 0).versionName }.getOrNull(),
+                lastUsedTime = usageByPackage[packageName]?.takeIf { it > 0L },
                 versionName = runCatching { pm.getPackageInfo(packageName, 0).versionName }.getOrNull(),
             )
         }.sortedWith(compareBy<InstalledApp>({ it.classification.ordinal }, { it.label.lowercase() }))

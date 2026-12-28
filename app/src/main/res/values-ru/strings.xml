@@ -185,7 +185,7 @@
     <string name="enable">Включить</string>
     <string name="disable">Отключить</string>
     <string name="tweak_window_blur_title">Размытие окон</string>
-    <string name="tweak_window_blur_description">Переключатель управляет disable_window_blurs: включение этого параметра ОТКЛЮЧАЕТ размытие окон. Некоторые прошивки могут игнорировать настройку.</string>
+    <string name="tweak_window_blur_description">Управляет системным параметром disable_window_blurs. Отключает фоновое размытие системных окон там, где оно поддерживается: например, в шторке уведомлений и за диалогами. Не отключает размытие внутри каждого приложения.</string>
     <string name="tweak_mobile_data_title">Не отключать мобильные данные при Wi‑Fi</string>
     <string name="tweak_mobile_data_description">Управляет mobile_data_always_on. Отключение может снизить фоновую активность радиомодуля, но замедлить переход с Wi‑Fi на мобильную сеть.</string>
     <string name="tweak_wifi_scan_title">Постоянное сканирование Wi‑Fi</string>

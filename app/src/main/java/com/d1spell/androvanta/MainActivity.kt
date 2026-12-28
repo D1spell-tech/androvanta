@@ -961,6 +961,13 @@ private fun PackageDetailDialog(
                 Text(stringResource(R.string.package_metadata_title), fontWeight = FontWeight.SemiBold)
                 Text(stringResource(R.string.package_version, app.versionName ?: stringResource(R.string.package_version_unknown)),
                     style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.package_last_used, app.lastUsedTime?.let { formatLastUsed(it) }
+                    ?: stringResource(R.string.package_last_used_unknown)), style = MaterialTheme.typography.bodySmall)
+                if (app.lastUsedTime == null) {
+                    TextButton(onClick = {
+                        runCatching { context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }
+                    }) { Text(stringResource(R.string.grant_usage_access)) }
+                }
                 app.uad?.let { entry ->
                     Text(stringResource(R.string.package_recommendation, uadRecommendationLabel(entry.removalCode)),
                         style = MaterialTheme.typography.bodySmall)
@@ -1078,14 +1085,20 @@ private fun PackageDetailDialog(
     }
 }
 
-private fun uadListLabel(code: String): String = when (code) {
-    "o" -> "OEM"
-    "g" -> "Google"
-    "a" -> "AOSP"
-    "c" -> "Carrier"
-    "m" -> "Misc"
-    else -> "Unknown"
-}
+@Composable
+private fun uadListLabel(code: String): String = stringResource(when (code) {
+    "o" -> R.string.uad_oem
+    "g" -> R.string.uad_google
+    "a" -> R.string.uad_aosp
+    "c" -> R.string.uad_carrier
+    "m" -> R.string.uad_misc
+    else -> R.string.uad_unclassified
+})
+
+private fun formatLastUsed(timestamp: Long): String =
+    DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm", Locale.getDefault())
+        .withZone(ZoneId.systemDefault())
+        .format(java.time.Instant.ofEpochMilli(timestamp))
 
 private fun supportedRefreshRates(context: Context): List<Int> = runCatching {
     context.getSystemService(DisplayManager::class.java)
@@ -1098,28 +1111,31 @@ private fun supportedRefreshRates(context: Context): List<Int> = runCatching {
         .orEmpty()
 }.getOrDefault(emptyList())
 
-private fun uadRecommendationLabel(code: String): String = when (code) {
-    "r" -> "Рассмотреть удаление"
-    "a" -> "Только при понимании последствий"
-    "e", "u" -> "Оставить"
-    else -> "Нет рекомендации"
-}
+@Composable
+private fun uadRecommendationLabel(code: String): String = stringResource(when (code) {
+    "r" -> R.string.uad_recommendation_remove
+    "a" -> R.string.uad_recommendation_advanced
+    "e", "u" -> R.string.uad_recommendation_keep
+    else -> R.string.uad_recommendation_unknown
+})
 
-private fun uadRiskLabel(code: String): String = when (code) {
-    "r" -> "Низкий"
-    "a" -> "Средний"
-    "e" -> "Высокий"
-    "u" -> "Критический"
-    else -> "Неизвестен"
-}
+@Composable
+private fun uadRiskLabel(code: String): String = stringResource(when (code) {
+    "r" -> R.string.uad_risk_low
+    "a" -> R.string.uad_risk_medium
+    "e" -> R.string.uad_risk_high
+    "u" -> R.string.uad_risk_critical
+    else -> R.string.uad_risk_unknown
+})
 
-private fun uadRemovalLabel(code: String): String = when (code) {
-    "r" -> "Recommended"
-    "a" -> "Advanced"
-    "e" -> "Expert"
-    "u" -> "Unsafe"
-    else -> "Unclassified"
-}
+@Composable
+private fun uadRemovalLabel(code: String): String = stringResource(when (code) {
+    "r" -> R.string.uad_recommended
+    "a" -> R.string.uad_advanced
+    "e" -> R.string.uad_expert
+    "u" -> R.string.uad_unsafe
+    else -> R.string.uad_unclassified
+})
 
 private data class StagedTweak(
     val key: String,

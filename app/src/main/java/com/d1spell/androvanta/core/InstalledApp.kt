@@ -25,4 +25,5 @@ data class InstalledApp(
     val icon: Bitmap? = null,
     val uad: UadPackageInfo? = null,
     val versionName: String? = null,
+    val lastUsedTime: Long? = null,
 )
