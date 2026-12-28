@@ -226,4 +226,6 @@
     <string name="release_history_empty">No published stable releases were found.</string>
     <string name="open_release_page">Open release page ↗</string>
     <string name="retry">Retry</string>
+    <string name="disable_blur">Disable blur</string>
+    <string name="enable_blur">Enable blur</string>
 </resources>
