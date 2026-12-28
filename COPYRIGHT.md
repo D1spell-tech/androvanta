@@ -15,5 +15,6 @@ AndroVanta's original work is distributed under the **GNU General Public
 License version 3 only** (GPL-3.0-only). The complete, unmodified license
 text is included in LICENSE.
 
-For Russian-language reading, see the [GNU GPLv3 Russian translation](https://www.gnu.org/licenses/gpl-3.0.ru.html).
 The distribution terms for this repository are the text in LICENSE.
+
+AndroVanta is distributed without any warranty, to the extent permitted by law. See sections 15 and 16 of LICENSE.
