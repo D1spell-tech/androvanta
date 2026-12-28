@@ -62,6 +62,7 @@ object PackageActions {
         userId: Int = 0
     ): ShellResult {
         require(ShellCommands.isValidPackageName(packageName))
+        require(!PackageClassification.isProtected(packageName)) { "Protected system package permissions cannot be changed." }
         require(permission.name.isNotBlank())
         require(permission.dangerous) { "Only runtime-dangerous permissions can be changed here." }
         val command = if (grant) {
