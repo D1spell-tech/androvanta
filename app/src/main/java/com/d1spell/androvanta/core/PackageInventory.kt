@@ -17,6 +17,11 @@ class PackageInventory(context: Context) {
     private val uadDatabase = UadPackageDatabase(appContext)
 
     @Suppress("DEPRECATION")
+    suspend fun permissionsFor(packageName: String): List<PackagePermission> = withContext(Dispatchers.IO) {
+        readPermissions(appContext.packageManager, packageName)
+    }
+
+    @Suppress("DEPRECATION")
     suspend fun scan(): List<InstalledApp> = withContext(Dispatchers.IO) {
         val pm = appContext.packageManager
         val applications = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -37,7 +42,6 @@ class PackageInventory(context: Context) {
                 classification = PackageClassification.classify(packageName, isSystem),
                 icon = runCatching { iconBitmap(pm.getApplicationIcon(info)) }.getOrNull(),
                 uad = uadDatabase.find(packageName),
-                permissions = readPermissions(pm, packageName)
             )
         }.sortedWith(compareBy<InstalledApp>({ it.classification.ordinal }, { it.label.lowercase() }))
     }
