@@ -16,7 +16,7 @@ Ideas studied:
 - per-boot journaling and explicit restore;
 - deterministic execution instead of unconstrained shell commands.
 
-The upstream repository declares GPL-3.0. Any future direct code reuse must retain the required notices and be reviewed for license compatibility with AndroVanta's GPL-3.0-only licensing.
+The upstream repository declares GPL-3.0. AndroVanta's optional AI advisor studies the device-aware recommendation concept, but deliberately does not adopt arbitrary command execution or an autonomous optimizer. Gemini can only select from six locally defined setting actions after explicit data-transfer consent; the user reviews and adds each suggestion to the existing plan. Any future direct code reuse must retain the required notices and be reviewed for license compatibility with AndroVanta's GPL-3.0-only licensing.
 
 ### Prune
 
@@ -28,7 +28,9 @@ Ideas studied:
 - per-change risk and warning details;
 - OEM and firmware-specific compatibility guidance;
 - a transaction history with read-back verification and undo;
-- a searchable package inventory with filters.
+- a searchable package inventory with filters;
+- thematic category cards that open dedicated settings screens;
+- named debloat presets with a selection review before applying changes.
 
 The Android shell transport now includes an adaptation of Prune's Shizuku UserService + remote-process fallback, root shell, AIDL shell service and access-state coordination. These adaptations remain attributed to the upstream project and are distributed under compatible GPL-3.0 terms. See [DATA_SOURCES.md](DATA_SOURCES.md) and [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
 

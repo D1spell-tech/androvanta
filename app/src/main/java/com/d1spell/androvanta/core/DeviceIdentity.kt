@@ -6,7 +6,8 @@ import java.util.concurrent.TimeUnit
 data class DeviceIdentity(
     val displayName: String,
     val model: String,
-    val codename: String
+    val codename: String,
+    val hyperOsVersion: String? = null
 ) {
     companion object {
         fun read(): DeviceIdentity {
@@ -26,14 +27,23 @@ data class DeviceIdentity(
                 .joinToString(" ")
                 .ifBlank { Build.MODEL.ifBlank { "Android device" } }
 
+            val hyperOsVersion = listOf("ro.mi.os.version.name", "ro.miui.ui.version.name")
+                .firstNotNullOfOrNull { name ->
+                    readProperty(name, allowLongValue = true)?.takeIf {
+                        it.startsWith("OS", ignoreCase = true) ||
+                            it.startsWith("HyperOS", ignoreCase = true)
+                    }
+                }
+
             return DeviceIdentity(
                 displayName = marketName ?: fallbackName,
                 model = Build.MODEL.ifBlank { "Unknown" },
-                codename = Build.DEVICE.ifBlank { "Unknown" }
+                codename = Build.DEVICE.ifBlank { "Unknown" },
+                hyperOsVersion = hyperOsVersion
             )
         }
 
-        private fun readProperty(name: String): String? {
+        private fun readProperty(name: String, allowLongValue: Boolean = false): String? {
             return try {
                 val process = ProcessBuilder("getprop", name)
                     .redirectErrorStream(true)
@@ -47,7 +57,7 @@ data class DeviceIdentity(
                     .takeIf { value ->
                         value.isNotBlank() &&
                             !value.equals("unknown", ignoreCase = true) &&
-                            !value.matches(Regex("[A-Za-z0-9._-]{9,}"))
+                            (allowLongValue || !value.matches(Regex("[A-Za-z0-9._-]{9,}")))
                     }
             } catch (_: Exception) {
                 null

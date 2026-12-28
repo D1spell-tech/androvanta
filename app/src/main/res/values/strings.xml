@@ -5,7 +5,7 @@
     <string name="nav_overview">Overview</string>
     <string name="nav_packages">Packages</string>
     <string name="nav_tuning">Tuning</string>
-    <string name="nav_history">History</string>
+
     <string name="nav_settings">Settings</string>
     <string name="device_snapshot">Device snapshot</string>
     <string name="device_model">Model</string>
@@ -38,7 +38,7 @@
     <string name="scanning_inventory">Scanning package manager…</string>
     <string name="refresh_inventory_description">Refresh the read-only app list.</string>
     <string name="current_build">Current build</string>
-    <string name="current_build_description">AndroVanta %1$s includes package inventory and UAD-ng details, Root / Shizuku access, package actions, reversible Android settings, experimental developer options and GitHub release history. Kernel, CPU/GPU clock, voltage and thermal-limit tuning are not included.</string>
+<string name="current_build_description">AndroVanta %1$s includes on-device package inspection, a Xiaomi 14T debloat profile, reversible Android tuning, optional Gemini recommendations and automatic GitHub APK updates. Kernel, CPU/GPU clocks, voltage and thermal limits are not modified.</string>
     <string name="search_packages_hint">Search name or package ID</string>
     <string name="filter_all">All</string>
     <string name="filter_user">User</string>
@@ -128,7 +128,7 @@
     <string name="shizuku_shell_active">Shizuku is connected as Android shell (UID 2000). This is ADB-level access, not root.</string>
     <string name="shizuku_too_old">The Shizuku server is too old. Update Shizuku and restart its service.</string>
     <string name="shizuku_permission_needed">The Shizuku server is running, but AndroVanta has not been granted access yet.</string>
-    <string name="access_features_hidden">Tuning is hidden until Shizuku or root access is available. Release history remains available.</string>
+<string name="access_features_hidden">Tuning is hidden until Shizuku or root access is available.</string>
     <string name="grant_shizuku_permission">Grant Shizuku permission</string>
     <string name="connect_shizuku">Connect Shizuku</string>
     <string name="request_root_access">Request root access</string>
@@ -218,14 +218,9 @@
     <string name="hex_surface">Surface HEX</string>
     <string name="hex_invalid">Use the format #RRGGBB for every field.</string>
     <string name="apply_custom_palette">Apply palette</string>
-    <string name="release_history_title">Release history</string>
-    <string name="release_history_description">Public stable releases from the AndroVanta GitHub repository. Ordered newest first by publication time, with semantic version and numeric build as tie-breakers.</string>
-    <string name="release_history_count">%1$d stable releases</string>
-    <string name="refresh_releases">Refresh</string>
-    <string name="release_history_load_failed">Could not load releases</string>
-    <string name="release_history_empty">No published stable releases were found.</string>
-    <string name="open_release_page">Open release page ↗</string>
-    <string name="retry">Retry</string>
+
+
+
     <string name="disable_blur">Disable blur</string>
     <string name="enable_blur">Enable blur</string>
     <string name="loading_permissions">Loading app permissions…</string>
@@ -297,4 +292,92 @@
     <string name="update_action_failed">Update action failed: %1$s</string>
     <string name="settings_legal_notice">Copyright (C) 2026 D1spell-tech. Free software under GPL-3.0-only; redistribution and modification are permitted. No warranty.</string>
     <string name="open_license">View license</string>
+
+    <string name="nav_debloat">Debloat</string>
+    <string name="tuning_back_to_categories">← All tuning categories</string>
+    <string name="tuning_category_profiles_description">Choose a ready-made reversible settings profile and review its changes.</string>
+    <string name="tuning_category_animations_description">Adjust Android window, transition and animator speeds.</string>
+    <string name="tuning_category_display_description">Manage refresh-rate preferences supported by this device.</string>
+    <string name="tuning_category_background_description">Control selected background data and wireless scanning settings.</string>
+    <string name="tuning_category_advanced_description">Experimental graphics, contrast and app-lifecycle settings with additional warnings.</string>
+    <string name="tuning_category_maintenance_description">Run one-time Android cache, storage and ART maintenance tasks.</string>
+    <string name="tuning_category_smart">Smart optimization</string>
+    <string name="tuning_category_smart_description">Ask Gemini to review this device and its current settings. Suggestions are optional and never applied automatically.</string>
+
+    <string name="debloat_title">Debloat presets</string>
+    <string name="debloat_intro">Choose a preset to review packages from the device-specific profile. AndroVanta only disables packages for the current Android user; it does not uninstall them.</string>
+    <string name="debloat_unsupported_device">This preset is currently validated only for %1$s. Package actions are disabled on other devices or software versions.</string>
+    <string name="debloat_access_required">Shizuku or root access is required to disable or restore packages.</string>
+    <string name="debloat_access_description">You can inspect packages without privileged access. Connect Shizuku or grant root before applying a preset.</string>
+    <string name="debloat_presets_title">Choose a cleanup level</string>
+    <string name="debloat_preset_minimal">Minimal</string>
+    <string name="debloat_preset_minimal_description">Only preselects the recommended UAD class. Google packages remain excluded.</string>
+    <string name="debloat_preset_balanced">Balanced</string>
+    <string name="debloat_preset_balanced_description">Preselects recommended packages. Advanced entries remain visible for manual review.</string>
+    <string name="debloat_preset_aggressive">Aggressive</string>
+    <string name="debloat_preset_aggressive_description">Preselects recommended and advanced entries. Google packages still require separate opt-in.</string>
+    <string name="debloat_preset_custom">Custom</string>
+    <string name="debloat_preset_custom_description">Starts with nothing selected. Choose each package yourself.</string>
+    <string name="debloat_preset_count">%1$d selected by default</string>
+    <string name="debloat_back_to_presets">← All presets</string>
+    <string name="debloat_include_google">Include Google packages</string>
+    <string name="debloat_include_google_description">Google packages are excluded until you explicitly enable this option.</string>
+    <string name="debloat_selected_count">%1$d packages selected</string>
+    <string name="debloat_no_candidates">No matching packages from this device profile are installed and enabled.</string>
+    <string name="debloat_reason_google_excluded">Google entries are excluded until opt-in.</string>
+    <string name="debloat_reason_recently_used">Used in the last 30 days, when Usage Access data is available. Not selected automatically.</string>
+    <string name="debloat_reason_dependency">An installed app lists this package as a dependency. Selection is locked.</string>
+    <string name="debloat_reason_advanced">Advanced UAD class. Not selected by default in this preset.</string>
+    <string name="debloat_reason_expert">Expert UAD class. Requires careful manual review.</string>
+    <string name="debloat_reason_disable_only">Disable-only package from the device profile. Always requires manual selection.</string>
+    <string name="debloat_reason_manual_selection">Custom preset: select this package manually.</string>
+    <string name="debloat_review_note">Review every package before applying. This operation disables apps for the current user; it does not uninstall them.</string>
+    <string name="debloat_review_apply">Review %1$d selected packages</string>
+    <string name="debloat_review_title">Review debloat changes</string>
+    <string name="debloat_review_description">The following %1$d packages will be disabled for the current Android user. No package will be uninstalled. You can re-enable packages disabled here using Restore.</string>
+    <string name="debloat_review_more">and %1$d more</string>
+    <string name="debloat_confirm_disable">Disable selected</string>
+    <string name="debloat_safety_note">The initial profile is limited to the Xiaomi 14T (degas), HyperOS 3 and Android 16 package allowlist. Critical and unsafe packages are not candidates. Registry entries marked disable_only always require manual selection. Apps used in the last 30 days are not selected automatically when Android Usage Access data is available; known dependencies are also excluded. UAD labels are reference data, not a guarantee of safety on another device.</string>
+    <string name="debloat_restore_title">Restore packages</string>
+    <string name="debloat_restore_count">%1$d packages were disabled by AndroVanta</string>
+    <string name="debloat_restore_button">Restore disabled packages</string>
+    <string name="debloat_restore_confirm_title">Restore disabled packages?</string>
+    <string name="debloat_restore_confirm_description">AndroVanta will re-enable up to %1$d packages that it previously disabled.</string>
+    <string name="debloat_apply_result">Disabled: %1$d. Failed: %2$d.</string>
+    <string name="debloat_restore_result">Restored: %1$d. Failed: %2$d.</string>
+
+    <string name="smart_opt_intro">Optional Gemini analysis reviews a small device snapshot and the current allowlisted Android settings. It cannot run commands, remove apps or apply changes on its own.</string>
+    <string name="smart_opt_api_key">Gemini API key</string>
+    <string name="smart_opt_key_saved">Key saved</string>
+    <string name="smart_opt_key_missing">No key</string>
+    <string name="smart_opt_api_key_hint">Paste your API key</string>
+    <string name="smart_opt_key_storage">Encrypted with Android Keystore and stored on this device.</string>
+    <string name="smart_opt_save_key">Save key</string>
+    <string name="smart_opt_remove_key">Remove key</string>
+    <string name="smart_opt_get_key">Get a key from Google AI Studio</string>
+    <string name="smart_opt_key_saved_message">API key encrypted and saved on this device.</string>
+    <string name="smart_opt_key_save_failed">Could not save the API key.</string>
+    <string name="smart_opt_key_removed">Saved API key removed.</string>
+    <string name="smart_opt_analysis_title">Analyze this device</string>
+    <string name="smart_opt_analysis_description">Gemini will compare the device model, Android version, RAM, supported refresh rates and current allowlisted setting values, then suggest relevant changes.</string>
+    <string name="smart_opt_analyzing">Analyzing…</string>
+    <string name="smart_opt_analyze">Analyze with Gemini</string>
+    <string name="smart_opt_add_key_first">Save a Gemini API key to enable analysis.</string>
+    <string name="smart_opt_consent_title">Send a device snapshot to Google?</string>
+    <string name="smart_opt_consent_description">After you continue, AndroVanta sends Google Gemini the manufacturer, model, codename, Android version and API level, total RAM, supported refresh rates and nine current allowlisted Android settings. Installed package names, app labels, usage history, personal files and credentials other than the Gemini API key are not included. Google API usage limits or charges may apply. This produces suggestions only; no setting is changed.</string>
+    <string name="smart_opt_consent_continue">Continue and analyze</string>
+    <string name="smart_opt_result_title">Analysis</string>
+    <string name="smart_opt_review_note">Gemini can only choose from actions already implemented in AndroVanta. Review each suggestion and add it to the existing change plan before applying.</string>
+    <string name="smart_opt_add_to_plan">Add to change plan</string>
+    <string name="smart_opt_no_recommendations">No supported optimization is relevant to the current settings.</string>
+    <string name="smart_opt_settings_read_failed">Could not read all required Android settings. No data was sent to Gemini.</string>
+    <string name="smart_opt_analysis_failed">Gemini analysis failed.</string>
+    <string name="smart_action_animations">Set UI animations to 0.5×</string>
+    <string name="smart_action_blur">Disable window blur effects</string>
+    <string name="smart_action_mobile_data">Disable always-on mobile data</string>
+    <string name="smart_action_wifi_scan">Disable Wi-Fi scanning in the background</string>
+    <string name="smart_action_ble_scan">Disable Bluetooth scanning in the background</string>
+    <string name="smart_action_adaptive_refresh">Return refresh rate to Android defaults</string>
+    <string name="smart_action_generic">Supported Android setting</string>
+
 </resources>

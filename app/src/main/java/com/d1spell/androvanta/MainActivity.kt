@@ -1,5 +1,6 @@
 package com.d1spell.androvanta
 
+import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -17,7 +18,15 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
 import com.d1spell.androvanta.core.AccessTuningEngine
+import com.d1spell.androvanta.core.DebloatDeviceProfile
+import com.d1spell.androvanta.core.DebloatRestoreStore
+import com.d1spell.androvanta.core.GeminiDeviceSnapshot
+import com.d1spell.androvanta.core.GeminiOptimizationAdvisor
+import com.d1spell.androvanta.core.GeminiOptimizationAnalysis
+import com.d1spell.androvanta.core.GeminiOptimizationRecommendation
+import com.d1spell.androvanta.core.SecureApiKeyStore
 import com.d1spell.androvanta.core.MaintenanceAction
 import com.d1spell.androvanta.core.TuningToggle
 import com.d1spell.androvanta.core.PackageActions
@@ -44,7 +53,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material.icons.filled.Android
 import androidx.compose.material.icons.filled.ArrowForwardIos
-import com.d1spell.androvanta.core.SavedTuningState
 import com.d1spell.androvanta.core.RootProbeResult
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -87,15 +95,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tune
 import com.d1spell.androvanta.core.DeviceIdentity
 import com.d1spell.androvanta.core.GithubAppUpdateStatus
 import com.d1spell.androvanta.core.GithubAppUpdater
-import com.d1spell.androvanta.core.GithubRelease
-import com.d1spell.androvanta.core.GithubReleaseRepository
 import com.d1spell.androvanta.core.InstalledApp
 import com.d1spell.androvanta.core.PackageClass
 import com.d1spell.androvanta.core.PackageInventory
@@ -106,20 +111,20 @@ import com.d1spell.androvanta.ui.AccentPalette
 import com.d1spell.androvanta.ui.AndroVantaTheme
 import com.d1spell.androvanta.ui.AppLanguage
 import com.d1spell.androvanta.ui.AppPreferences
+import com.d1spell.androvanta.ui.DebloatScreen
+import com.d1spell.androvanta.ui.SmartOptimizationScreen
 import com.d1spell.androvanta.ui.ThemeMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Locale
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 
 private enum class Destination {
     OVERVIEW,
     PACKAGES,
+    DEBLOAT,
     TUNING,
-    HISTORY,
     SETTINGS
 }
 
@@ -199,6 +204,17 @@ private fun AndroVantaApp(
     onLanguageChanged: (AppLanguage) -> Unit
 ) {
     val context = LocalContext.current
+    val debloatApplyResultFormat = stringResource(R.string.debloat_apply_result)
+    val debloatRestoreResultFormat = stringResource(R.string.debloat_restore_result)
+    val debloatUnsupportedDeviceText = stringResource(
+        R.string.debloat_unsupported_device,
+        DebloatDeviceProfile.DISPLAY_NAME
+    )
+    val debloatAccessRequiredText = stringResource(R.string.debloat_access_required)
+    val smartOptKeySaveFailedText = stringResource(R.string.smart_opt_key_save_failed)
+    val smartOptAddKeyFirstText = stringResource(R.string.smart_opt_add_key_first)
+    val smartOptSettingsReadFailedText = stringResource(R.string.smart_opt_settings_read_failed)
+    val smartOptAnalysisFailedText = stringResource(R.string.smart_opt_analysis_failed)
     val inventory = remember { PackageInventory(context) }
     val accessManager = remember { AccessManager(context) }
     val accessState by accessManager.state.collectAsState()
@@ -211,10 +227,23 @@ private fun AndroVantaApp(
     var deviceIdentity by remember {
         mutableStateOf(DeviceIdentity("${Build.MANUFACTURER} ${Build.MODEL}", Build.MODEL, Build.DEVICE))
     }
+    val debloatProfileSupported = remember(deviceIdentity) {
+        DebloatDeviceProfile.isSupported(
+            manufacturer = Build.MANUFACTURER,
+            model = deviceIdentity.model,
+            codename = deviceIdentity.codename,
+            sdk = Build.VERSION.SDK_INT,
+            hyperOsVersion = deviceIdentity.hyperOsVersion
+        )
+    }
     var tuningState by remember { mutableStateOf(AccessTuningEngine.savedState(context)) }
-    var releases by remember { mutableStateOf<List<GithubRelease>>(emptyList()) }
-    var isLoadingReleases by remember { mutableStateOf(false) }
-    var releaseError by remember { mutableStateOf<String?>(null) }
+    val debloatRestoreStore = remember { DebloatRestoreStore(context) }
+    var disabledByAndroVanta by remember { mutableStateOf(debloatRestoreStore.packages()) }
+    var isDebloatBusy by remember { mutableStateOf(false) }
+    var hasGeminiApiKey by remember { mutableStateOf(SecureApiKeyStore.hasKey(context)) }
+    var isAiAnalyzing by remember { mutableStateOf(false) }
+    var aiAnalysis by remember { mutableStateOf<GeminiOptimizationAnalysis?>(null) }
+    var aiError by remember { mutableStateOf<String?>(null) }
     var appUpdateStatus by remember { mutableStateOf<GithubAppUpdateStatus?>(null) }
     var isCheckingForUpdates by remember { mutableStateOf(false) }
     var isDownloadingUpdate by remember { mutableStateOf(false) }
@@ -241,21 +270,6 @@ private fun AndroVantaApp(
                 scanError = R.string.package_scan_failed
             } finally {
                 isScanning = false
-            }
-        }
-    }
-
-    fun refreshReleaseHistory() {
-        if (isLoadingReleases) return
-        scope.launch {
-            isLoadingReleases = true
-            releaseError = null
-            try {
-                releases = GithubReleaseRepository.load()
-            } catch (error: Exception) {
-                releaseError = error.message ?: "Could not load GitHub releases."
-            } finally {
-                isLoadingReleases = false
             }
         }
     }
@@ -436,11 +450,178 @@ private fun AndroVantaApp(
         }
     }
 
+    fun applyDebloat(selectedApps: List<InstalledApp>) {
+        if (selectedApps.isEmpty() || isDebloatBusy) return
+        if (!debloatProfileSupported || selectedApps.any { it.packageName !in DebloatDeviceProfile.supportedPackages }) {
+            Toast.makeText(context, debloatUnsupportedDeviceText, Toast.LENGTH_LONG).show()
+            return
+        }
+        val shell = accessManager.shell()
+        if (shell == null) {
+            Toast.makeText(context, R.string.debloat_access_required, Toast.LENGTH_LONG).show()
+            return
+        }
+        scope.launch {
+            isDebloatBusy = true
+            var applied = 0
+            var failed = 0
+            try {
+                val counts = withContext(Dispatchers.IO) {
+                    var successCount = 0
+                    var failureCount = 0
+                    selectedApps.forEach { app ->
+                        val result = runCatching {
+                            PackageActions.setEnabled(shell, app.packageName, false)
+                        }.getOrNull()
+                        if (result?.succeeded == true) {
+                            debloatRestoreStore.add(app.packageName)
+                            successCount++
+                        } else {
+                            failureCount++
+                        }
+                    }
+                    successCount to failureCount
+                }
+                applied = counts.first
+                failed = counts.second
+                disabledByAndroVanta = debloatRestoreStore.packages()
+                scanPackages()
+                Toast.makeText(
+                    context,
+                    String.format(Locale.getDefault(), debloatApplyResultFormat, applied, failed),
+                    Toast.LENGTH_LONG
+                ).show()
+            } finally {
+                isDebloatBusy = false
+            }
+        }
+    }
+
+    fun restoreDebloat() {
+        if (isDebloatBusy || disabledByAndroVanta.isEmpty()) return
+        val shell = accessManager.shell()
+        if (shell == null) {
+            Toast.makeText(context, R.string.debloat_access_required, Toast.LENGTH_LONG).show()
+            return
+        }
+        // Restore is based on the app's local action log, not today's compatibility allowlist.
+        // This keeps older disabled packages recoverable if a future version changes its profile.
+        val pendingPackages = disabledByAndroVanta.toList()
+        if (pendingPackages.isEmpty()) return
+        scope.launch {
+            isDebloatBusy = true
+            var restored = 0
+            var failed = 0
+            try {
+                val counts = withContext(Dispatchers.IO) {
+                    var successCount = 0
+                    var failureCount = 0
+                    pendingPackages.forEach { packageName ->
+                        val result = runCatching {
+                            PackageActions.setEnabled(shell, packageName, true)
+                        }.getOrNull()
+                        if (result?.succeeded == true) {
+                            debloatRestoreStore.remove(packageName)
+                            successCount++
+                        } else {
+                            failureCount++
+                        }
+                    }
+                    successCount to failureCount
+                }
+                restored = counts.first
+                failed = counts.second
+                disabledByAndroVanta = debloatRestoreStore.packages()
+                scanPackages()
+                Toast.makeText(
+                    context,
+                    String.format(Locale.getDefault(), debloatRestoreResultFormat, restored, failed),
+                    Toast.LENGTH_LONG
+                ).show()
+            } finally {
+                isDebloatBusy = false
+            }
+        }
+    }
+
+    fun saveGeminiApiKey(value: String): Boolean {
+        return runCatching {
+            SecureApiKeyStore.save(context, value)
+            hasGeminiApiKey = true
+            aiAnalysis = null
+            aiError = null
+            true
+        }.getOrElse { error ->
+            aiError = error.message ?: smartOptKeySaveFailedText
+            false
+        }
+    }
+
+    fun deleteGeminiApiKey() {
+        SecureApiKeyStore.delete(context)
+        hasGeminiApiKey = false
+        aiAnalysis = null
+        aiError = null
+    }
+
+    fun analyzeWithAi() {
+        if (isAiAnalyzing) return
+        val apiKey = SecureApiKeyStore.load(context)
+        if (apiKey.isNullOrBlank()) {
+            hasGeminiApiKey = false
+            aiError = smartOptAddKeyFirstText
+            return
+        }
+        val shell = accessManager.shell()
+        if (shell == null) {
+            aiError = debloatAccessRequiredText
+            return
+        }
+        scope.launch {
+            isAiAnalyzing = true
+            aiAnalysis = null
+            aiError = null
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    val currentSettings = AccessTuningEngine.readCurrentValues(
+                        context,
+                        shell,
+                        GeminiOptimizationAdvisor.requiredSettingKeys
+                    ) ?: error(smartOptSettingsReadFailedText)
+                    val memoryInfo = ActivityManager.MemoryInfo()
+                    context.getSystemService(ActivityManager::class.java)?.getMemoryInfo(memoryInfo)
+                    val totalRamMiB = if (memoryInfo.totalMem > 0L) {
+                        memoryInfo.totalMem / (1024L * 1024L)
+                    } else {
+                        0L
+                    }
+                    GeminiOptimizationAdvisor.analyze(
+                        apiKey,
+                        GeminiDeviceSnapshot(
+                            manufacturer = Build.MANUFACTURER.orEmpty(),
+                            model = deviceIdentity.model,
+                            codename = deviceIdentity.codename,
+                            androidVersion = Build.VERSION.RELEASE.orEmpty(),
+                            sdk = Build.VERSION.SDK_INT,
+                            totalRamMiB = totalRamMiB,
+                            supportedRefreshRates = availableRefreshRates,
+                            currentSettings = currentSettings
+                        )
+                    )
+                }
+                aiAnalysis = result
+            } catch (error: Exception) {
+                aiError = error.message ?: smartOptAnalysisFailedText
+            } finally {
+                isAiAnalyzing = false
+            }
+        }
+    }
+
     LaunchedEffect(Unit) {
         scanPackages()
         deviceIdentity = withContext(Dispatchers.IO) { DeviceIdentity.read() }
         accessManager.refresh()
-        refreshReleaseHistory()
         checkForAppUpdates()
     }
 
@@ -480,8 +661,8 @@ private fun AndroVantaApp(
                                 imageVector = when (item) {
                                     Destination.OVERVIEW -> Icons.Filled.Home
                                     Destination.PACKAGES -> Icons.Filled.Apps
+                                    Destination.DEBLOAT -> Icons.Filled.Android
                                     Destination.TUNING -> Icons.Filled.Tune
-                                    Destination.HISTORY -> Icons.Filled.History
                                     Destination.SETTINGS -> Icons.Filled.Settings
                                 },
                                 contentDescription = null
@@ -536,6 +717,18 @@ private fun AndroVantaApp(
                     }
                 }
             )
+            Destination.DEBLOAT -> DebloatScreen(
+                modifier = Modifier.padding(insets),
+                apps = apps,
+                isScanning = isScanning,
+                privileged = privileged,
+                supportedDevice = debloatProfileSupported,
+                isBusy = isDebloatBusy,
+                disabledByAndroVanta = disabledByAndroVanta,
+                onRefresh = ::scanPackages,
+                onApply = ::applyDebloat,
+                onRestore = ::restoreDebloat
+            )
             Destination.TUNING -> TuningScreen(
                 modifier = Modifier.padding(insets),
                 state = tuningState,
@@ -544,6 +737,13 @@ private fun AndroVantaApp(
                 isBusy = isTuningBusy,
                 accessDescription = accessState.accessDescription,
                 refreshRates = availableRefreshRates,
+                hasAiApiKey = hasGeminiApiKey,
+                isAiAnalyzing = isAiAnalyzing,
+                aiAnalysis = aiAnalysis,
+                aiError = aiError,
+                onSaveAiApiKey = ::saveGeminiApiKey,
+                onDeleteAiApiKey = ::deleteGeminiApiKey,
+                onAnalyzeWithAi = ::analyzeWithAi,
                 onReadCurrentValues = { keys ->
                     accessManager.shell()?.let { AccessTuningEngine.readCurrentValues(context, it, keys) }
                 },
@@ -559,18 +759,6 @@ private fun AndroVantaApp(
                         accessManager.shell()?.let { AccessTuningEngine.restore(context, it) }
                             ?: TuningOperationResult(com.d1spell.androvanta.core.TuningResultCode.ROOT_REQUIRED)
                     }
-                }
-            )
-            Destination.HISTORY -> HistoryScreen(
-                modifier = Modifier.padding(insets),
-                state = tuningState,
-                accessState = accessState,
-                releases = releases,
-                isLoadingReleases = isLoadingReleases,
-                releaseError = releaseError,
-                onRefreshReleases = ::refreshReleaseHistory,
-                onOpenRelease = { url ->
-                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
                 }
             )
             Destination.SETTINGS -> SettingsScreen(
@@ -601,8 +789,8 @@ private fun AndroVantaApp(
 private fun Destination.titleResource(): Int = when (this) {
     Destination.OVERVIEW -> R.string.nav_overview
     Destination.PACKAGES -> R.string.nav_packages
+    Destination.DEBLOAT -> R.string.nav_debloat
     Destination.TUNING -> R.string.nav_tuning
-    Destination.HISTORY -> R.string.nav_history
     Destination.SETTINGS -> R.string.nav_settings
 }
 
@@ -1218,10 +1406,17 @@ private fun TuningScreen(
     onReadCurrentValues: suspend (Set<String>) -> Map<String, String>?,
     onApplyChanges: (Map<String, String>) -> Unit,
     onRunMaintenance: (MaintenanceAction) -> Unit,
-    onRestore: () -> Unit
+    onRestore: () -> Unit,
+    hasAiApiKey: Boolean,
+    isAiAnalyzing: Boolean,
+    aiAnalysis: GeminiOptimizationAnalysis?,
+    aiError: String?,
+    onSaveAiApiKey: (String) -> Boolean,
+    onDeleteAiApiKey: () -> Unit,
+    onAnalyzeWithAi: () -> Unit
 ) {
     val context = LocalContext.current
-    var category by rememberSaveable { mutableStateOf("profiles") }
+    var category by rememberSaveable { mutableStateOf("home") }
     var staged by remember { mutableStateOf<Map<String, StagedTweak>>(emptyMap()) }
     var showReview by remember { mutableStateOf(false) }
     var currentValues by remember { mutableStateOf<Map<String, String>?>(null) }
@@ -1264,27 +1459,28 @@ private fun TuningScreen(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text(stringResource(R.string.tuning_profiles), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-        Text(stringResource(R.string.tuning_intro), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        AssistChip(onClick = {}, enabled = false, label = { Text(accessDescription) })
-
-        Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            listOf(
-                "profiles" to R.string.tuning_category_profiles,
-                "animations" to R.string.tuning_category_animations,
-                "display" to R.string.tuning_category_display,
-                "background" to R.string.tuning_category_background,
-                "advanced" to R.string.tuning_category_advanced,
-                "maintenance" to R.string.tuning_category_maintenance
-            ).forEach { (key, label) ->
-                FilterChip(selected = category == key, onClick = { category = key }, label = { Text(stringResource(label)) })
+        if (category == "home") {
+            Text(stringResource(R.string.tuning_profiles), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.tuning_intro), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            AssistChip(onClick = {}, enabled = false, label = { Text(accessDescription) })
+            TuningCategoryCard(Icons.Filled.Tune, R.string.tuning_category_profiles, R.string.tuning_category_profiles_description) { category = "profiles" }
+            TuningCategoryCard(Icons.Filled.Settings, R.string.tuning_category_animations, R.string.tuning_category_animations_description) { category = "animations" }
+            TuningCategoryCard(Icons.Filled.Android, R.string.tuning_category_display, R.string.tuning_category_display_description) { category = "display" }
+            TuningCategoryCard(Icons.Filled.Apps, R.string.tuning_category_background, R.string.tuning_category_background_description) { category = "background" }
+            TuningCategoryCard(Icons.Filled.Settings, R.string.tuning_category_advanced, R.string.tuning_category_advanced_description) { category = "advanced" }
+            TuningCategoryCard(Icons.Filled.Android, R.string.tuning_category_maintenance, R.string.tuning_category_maintenance_description) { category = "maintenance" }
+            TuningCategoryCard(Icons.Filled.Tune, R.string.tuning_category_smart, R.string.tuning_category_smart_description) { category = "smart" }
+        } else {
+            TextButton(onClick = { category = "home" }) {
+                Text(stringResource(R.string.tuning_back_to_categories))
             }
+            Text(stringResource(tuningCategoryTitleResource(category)), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(tuningCategoryDescriptionResource(category)), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            AssistChip(onClick = {}, enabled = false, label = { Text(accessDescription) })
         }
 
         when (category) {
+            "home" -> Unit
             "profiles" -> {
                 TuningProfile.entries.forEach { profile ->
                     val profileTitle = stringResource(profile.titleResource())
@@ -1430,6 +1626,20 @@ private fun TuningScreen(
                     }
                 }
             }
+            "smart" -> SmartOptimizationScreen(
+                hasApiKey = hasAiApiKey,
+                isAnalyzing = isAiAnalyzing,
+                analysis = aiAnalysis,
+                error = aiError,
+                onSaveApiKey = onSaveAiApiKey,
+                onDeleteApiKey = onDeleteAiApiKey,
+                onAnalyze = onAnalyzeWithAi,
+                onAddToPlan = { recommendation, title ->
+                    GeminiOptimizationAdvisor.targetsFor(recommendation.actionId).forEach { (key, value) ->
+                        stage(key, value, title, recommendation.rationale)
+                    }
+                }
+            )
         }
 
         if (staged.isNotEmpty()) {
@@ -1550,6 +1760,51 @@ private fun TuningScreen(
     }
 }
 
+@Composable
+private fun TuningCategoryCard(
+    icon: ImageVector,
+    title: Int,
+    description: Int,
+    onClick: () -> Unit
+) {
+    Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+        Row(
+            Modifier.fillMaxWidth().padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(stringResource(title), fontWeight = FontWeight.SemiBold)
+                Text(stringResource(description), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            }
+            Icon(Icons.Filled.ArrowForwardIos, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+private fun tuningCategoryTitleResource(category: String): Int = when (category) {
+    "profiles" -> R.string.tuning_category_profiles
+    "animations" -> R.string.tuning_category_animations
+    "display" -> R.string.tuning_category_display
+    "background" -> R.string.tuning_category_background
+    "advanced" -> R.string.tuning_category_advanced
+    "maintenance" -> R.string.tuning_category_maintenance
+    "smart" -> R.string.tuning_category_smart
+    else -> R.string.tuning_profiles
+}
+
+private fun tuningCategoryDescriptionResource(category: String): Int = when (category) {
+    "profiles" -> R.string.tuning_category_profiles_description
+    "animations" -> R.string.tuning_category_animations_description
+    "display" -> R.string.tuning_category_display_description
+    "background" -> R.string.tuning_category_background_description
+    "advanced" -> R.string.tuning_category_advanced_description
+    "maintenance" -> R.string.tuning_category_maintenance_description
+    "smart" -> R.string.tuning_category_smart_description
+    else -> R.string.tuning_intro
+}
+
 private fun displaySettingValue(value: String, context: Context): String = when (value) {
     "__NULL__" -> context.getString(R.string.refresh_rate_system_default)
     "1" -> context.getString(R.string.enable) + " (1)"
@@ -1633,153 +1888,6 @@ private fun DeviceDetail(label: Int, value: String) {
     }
 }
 
-
-@Composable
-private fun HistoryScreen(
-    modifier: Modifier = Modifier,
-    state: SavedTuningState,
-    accessState: AccessState,
-    releases: List<GithubRelease>,
-    isLoadingReleases: Boolean,
-    releaseError: String?,
-    onRefreshReleases: () -> Unit,
-    onOpenRelease: (String) -> Unit
-) {
-    Column(
-        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Text(
-            stringResource(R.string.release_history_title),
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.SemiBold
-        )
-        Text(
-            stringResource(R.string.release_history_description),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodySmall
-        )
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                stringResource(R.string.release_history_count, releases.size),
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            if (isLoadingReleases) {
-                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-            } else {
-                TextButton(onClick = onRefreshReleases) {
-                    Text(stringResource(R.string.refresh_releases))
-                }
-            }
-        }
-        if (releaseError != null) {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(stringResource(R.string.release_history_load_failed), fontWeight = FontWeight.SemiBold)
-                    Text(releaseError, style = MaterialTheme.typography.bodySmall)
-                    TextButton(onClick = onRefreshReleases) {
-                        Text(stringResource(R.string.retry))
-                    }
-                }
-            }
-        } else if (releases.isEmpty() && !isLoadingReleases) {
-            Text(
-                stringResource(R.string.release_history_empty),
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        } else {
-            releases.forEach { release ->
-                Card(
-                    modifier = Modifier.fillMaxWidth().clickable { onOpenRelease(release.htmlUrl) }
-                ) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                release.title,
-                                modifier = Modifier.weight(1f),
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                release.tagName,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                        Text(
-                            formatReleaseDate(release),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        if (release.notes.isNotBlank()) {
-                            Text(
-                                release.notes.take(420).let { if (release.notes.length > 420) "$it…" else it },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 5,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        Text(
-                            stringResource(R.string.open_release_page),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                }
-            }
-        }
-
-        if (accessState.privileged) {
-            HorizontalDivider(Modifier.padding(vertical = 8.dp))
-            Text(
-                stringResource(R.string.change_history),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold
-            )
-            if (state.activeProfile == null && !state.canRestore) {
-                Text(
-                    stringResource(R.string.no_changes_applied),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            } else {
-                if (state.activeProfile != null) {
-                    Text(
-                        stringResource(
-                            R.string.active_profile,
-                            stringResource(profileTitleResource(state.activeProfile))
-                        ),
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-                if (state.canRestore) {
-                    Text(
-                        stringResource(R.string.restore_point_available),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    stringResource(R.string.history_description),
-                    Modifier.padding(16.dp),
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
-        }
-    }
-}
-
-private fun formatReleaseDate(release: GithubRelease): String =
-    DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm", Locale.getDefault())
-        .withZone(ZoneId.systemDefault())
-        .format(release.publishedAt)
 
 @Composable
 private fun SettingsScreen(

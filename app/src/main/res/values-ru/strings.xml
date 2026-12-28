@@ -5,7 +5,7 @@
     <string name="nav_overview">Обзор</string>
     <string name="nav_packages">Пакеты</string>
     <string name="nav_tuning">Твики</string>
-    <string name="nav_history">История</string>
+
     <string name="nav_settings">Настройки</string>
     <string name="device_snapshot">Сведения об устройстве</string>
     <string name="device_model">Модель</string>
@@ -38,7 +38,7 @@
     <string name="scanning_inventory">Сканирование Package Manager…</string>
     <string name="refresh_inventory_description">Повторно получить список приложений без изменения системы.</string>
     <string name="current_build">Текущая версия</string>
-    <string name="current_build_description">AndroVanta %1$s включает список пакетов и описания UAD-ng, доступ Root / Shizuku, действия над пакетами, обратимые настройки Android, экспериментальные параметры разработчика и историю GitHub-релизов. Настройка ядра, частот CPU/GPU, напряжений и температурных лимитов не реализована.</string>
+<string name="current_build_description">AndroVanta %1$s включает просмотр пакетов на устройстве, профиль debloat для Xiaomi 14T, обратимые твики Android, необязательные рекомендации Gemini и автоматические обновления APK через GitHub. Частоты CPU/GPU, напряжения и температурные лимиты не изменяются.</string>
     <string name="search_packages_hint">Поиск по названию или ID пакета</string>
     <string name="filter_all">Все</string>
     <string name="filter_user">Пользовательские</string>
@@ -130,7 +130,7 @@
     <string name="shizuku_shell_active">Shizuku подключён как Android shell (UID 2000). Это уровень ADB, не root.</string>
     <string name="shizuku_too_old">Сервер Shizuku устарел. Обнови Shizuku и перезапусти его службу.</string>
     <string name="shizuku_permission_needed">Сервер Shizuku запущен, но AndroVanta ещё не получил разрешение.</string>
-    <string name="access_features_hidden">Вкладка «Твики» скрыта, пока не будет доступен Shizuku или root. История релизов доступна без привилегий.</string>
+<string name="access_features_hidden">Раздел «Твики» скрыт, пока не будет доступен Shizuku или root.</string>
     <string name="grant_shizuku_permission">Разрешить доступ Shizuku</string>
     <string name="connect_shizuku">Подключить Shizuku</string>
     <string name="request_root_access">Запросить root-доступ</string>
@@ -220,14 +220,9 @@
     <string name="hex_surface">Цвет поверхности HEX</string>
     <string name="hex_invalid">Для каждого поля используй формат #RRGGBB.</string>
     <string name="apply_custom_palette">Применить палитру</string>
-    <string name="release_history_title">История релизов</string>
-    <string name="release_history_description">Опубликованные стабильные версии AndroVanta из GitHub. Сначала идут последние по времени публикации; при совпадении времени учитывается версия и числовой номер сборки.</string>
-    <string name="release_history_count">Стабильных релизов: %1$d</string>
-    <string name="refresh_releases">Обновить</string>
-    <string name="release_history_load_failed">Не удалось загрузить релизы</string>
-    <string name="release_history_empty">Опубликованные стабильные релизы не найдены.</string>
-    <string name="open_release_page">Открыть страницу релиза ↗</string>
-    <string name="retry">Повторить</string>
+
+
+
     <string name="disable_blur">Отключить размытие</string>
     <string name="enable_blur">Включить размытие</string>
     <string name="loading_permissions">Загрузка разрешений приложения…</string>
@@ -299,4 +294,92 @@
     <string name="update_action_failed">Не удалось выполнить обновление: %1$s</string>
     <string name="settings_legal_notice">Copyright (C) 2026 D1spell-tech. Свободное ПО по GPL-3.0-only: распространение и изменение разрешены. Без гарантий.</string>
     <string name="open_license">Открыть текст лицензии</string>
+
+    <string name="nav_debloat">Debloat</string>
+    <string name="tuning_back_to_categories">← Все категории твиков</string>
+    <string name="tuning_category_profiles_description">Выбери готовый профиль обратимых системных настроек и проверь его изменения.</string>
+    <string name="tuning_category_animations_description">Настрой скорость анимации окон, переходов и интерфейса Android.</string>
+    <string name="tuning_category_display_description">Управляй настройками частоты обновления, доступными на устройстве.</string>
+    <string name="tuning_category_background_description">Настрой отдельные параметры фоновых данных и беспроводного сканирования.</string>
+    <string name="tuning_category_advanced_description">Экспериментальные настройки графики, контраста и жизненного цикла приложений с дополнительными предупреждениями.</string>
+    <string name="tuning_category_maintenance_description">Разовые задачи обслуживания кэша, хранилища и ART.</string>
+    <string name="tuning_category_smart">Умная оптимизация</string>
+    <string name="tuning_category_smart_description">Попроси Gemini проанализировать устройство и текущие настройки. Рекомендации необязательны и не применяются автоматически.</string>
+
+    <string name="debloat_title">Профили debloat</string>
+    <string name="debloat_intro">Выбери профиль и проверь пакеты из списка, подготовленного для конкретного устройства. AndroVanta только отключает приложения для текущего пользователя Android, но не удаляет их.</string>
+    <string name="debloat_unsupported_device">Этот профиль проверен только для %1$s. На других устройствах или версиях системы действия с пакетами отключены.</string>
+    <string name="debloat_access_required">Для отключения и восстановления пакетов нужен Shizuku или root-доступ.</string>
+    <string name="debloat_access_description">Просматривать пакеты можно без привилегий. Подключи Shizuku или предоставь root перед применением профиля.</string>
+    <string name="debloat_presets_title">Выбери уровень очистки</string>
+    <string name="debloat_preset_minimal">Минимальный</string>
+    <string name="debloat_preset_minimal_description">Автоматически выбирает только класс UAD «Рекомендуется». Пакеты Google исключены.</string>
+    <string name="debloat_preset_balanced">Сбалансированный</string>
+    <string name="debloat_preset_balanced_description">Автоматически выбирает рекомендуемые пакеты. Продвинутые записи остаются для ручной проверки.</string>
+    <string name="debloat_preset_aggressive">Агрессивный</string>
+    <string name="debloat_preset_aggressive_description">Автоматически выбирает рекомендуемые и продвинутые записи. Пакеты Google требуют отдельного включения.</string>
+    <string name="debloat_preset_custom">Пользовательский</string>
+    <string name="debloat_preset_custom_description">Ничего не выбирает автоматически. Отметь каждый пакет самостоятельно.</string>
+    <string name="debloat_preset_count">Выбрано автоматически: %1$d</string>
+    <string name="debloat_back_to_presets">← Все профили</string>
+    <string name="debloat_include_google">Включить пакеты Google</string>
+    <string name="debloat_include_google_description">Пакеты Google исключены, пока ты явно не включишь этот параметр.</string>
+    <string name="debloat_selected_count">Выбрано пакетов: %1$d</string>
+    <string name="debloat_no_candidates">Подходящих включённых системных пакетов из этого профиля не найдено.</string>
+    <string name="debloat_reason_google_excluded">Пакеты Google исключены до явного включения.</string>
+    <string name="debloat_reason_recently_used">Использовалось за последние 30 дней, если доступны данные Usage Access. Не выбирается автоматически.</string>
+    <string name="debloat_reason_dependency">Установленное приложение указывает этот пакет как зависимость. Выбор заблокирован.</string>
+    <string name="debloat_reason_advanced">Продвинутый класс UAD. В этом профиле не выбирается автоматически.</string>
+    <string name="debloat_reason_expert">Экспертный класс UAD. Требует внимательной ручной проверки.</string>
+    <string name="debloat_reason_disable_only">Пакет с политикой «только отключить» из профиля устройства. Всегда требует ручного выбора.</string>
+    <string name="debloat_reason_manual_selection">Пользовательский профиль: выбери этот пакет вручную.</string>
+    <string name="debloat_review_note">Проверь каждый пакет перед применением. Операция отключает приложения для текущего пользователя, но не удаляет их.</string>
+    <string name="debloat_review_apply">Проверить выбранные пакеты (%1$d)</string>
+    <string name="debloat_review_title">Проверка изменений debloat</string>
+    <string name="debloat_review_description">Следующие пакеты (%1$d) будут отключены для текущего пользователя Android. Удаления не будет. Ты сможешь включить их обратно через «Восстановить».</string>
+    <string name="debloat_review_more">и ещё %1$d</string>
+    <string name="debloat_confirm_disable">Отключить выбранные</string>
+    <string name="debloat_safety_note">Начальный профиль ограничен списком Xiaomi 14T (degas), HyperOS 3 и Android 16. Критические и небезопасные пакеты не включены. Записи disable_only требуют ручного выбора. Приложения, использованные за последние 30 дней, не выбираются автоматически, если Android предоставляет данные Usage Access; известные зависимости также исключаются. Метки UAD — справочные данные, а не гарантия безопасности на другом устройстве.</string>
+    <string name="debloat_restore_title">Восстановление пакетов</string>
+    <string name="debloat_restore_count">AndroVanta отключила пакетов: %1$d</string>
+    <string name="debloat_restore_button">Восстановить отключённые пакеты</string>
+    <string name="debloat_restore_confirm_title">Восстановить отключённые пакеты?</string>
+    <string name="debloat_restore_confirm_description">AndroVanta снова включит до %1$d пакетов, отключённых ранее самим приложением.</string>
+    <string name="debloat_apply_result">Отключено: %1$d. Ошибок: %2$d.</string>
+    <string name="debloat_restore_result">Восстановлено: %1$d. Ошибок: %2$d.</string>
+
+    <string name="smart_opt_intro">Необязательный анализ Gemini проверяет краткий снимок устройства и текущие разрешённые системные настройки. ИИ не может выполнять команды, удалять приложения или применять изменения самостоятельно.</string>
+    <string name="smart_opt_api_key">API-ключ Gemini</string>
+    <string name="smart_opt_key_saved">Ключ сохранён</string>
+    <string name="smart_opt_key_missing">Ключ не задан</string>
+    <string name="smart_opt_api_key_hint">Вставь API-ключ</string>
+    <string name="smart_opt_key_storage">Ключ шифруется Android Keystore и хранится на этом устройстве.</string>
+    <string name="smart_opt_save_key">Сохранить ключ</string>
+    <string name="smart_opt_remove_key">Удалить ключ</string>
+    <string name="smart_opt_get_key">Получить ключ в Google AI Studio</string>
+    <string name="smart_opt_key_saved_message">API-ключ зашифрован и сохранён на устройстве.</string>
+    <string name="smart_opt_key_save_failed">Не удалось сохранить API-ключ.</string>
+    <string name="smart_opt_key_removed">Сохранённый API-ключ удалён.</string>
+    <string name="smart_opt_analysis_title">Анализ устройства</string>
+    <string name="smart_opt_analysis_description">Gemini сопоставит модель устройства, версию Android, RAM, поддерживаемые частоты обновления и текущие значения разрешённых системных настроек, а затем предложит подходящие изменения.</string>
+    <string name="smart_opt_analyzing">Анализ…</string>
+    <string name="smart_opt_analyze">Анализировать с Gemini</string>
+    <string name="smart_opt_add_key_first">Сохрани API-ключ Gemini, чтобы включить анализ.</string>
+    <string name="smart_opt_consent_title">Отправить снимок устройства Google?</string>
+    <string name="smart_opt_consent_description">После продолжения AndroVanta отправит Google Gemini производителя, модель, codename, версию и API level Android, общий объём RAM, поддерживаемые частоты обновления и девять текущих разрешённых системных настроек. Список установленных пакетов, названия приложений, историю использования, личные файлы и другие учётные данные не отправляем. Могут действовать лимиты или платные условия API Google. Анализ создаёт только рекомендации; настройки не меняются.</string>
+    <string name="smart_opt_consent_continue">Продолжить анализ</string>
+    <string name="smart_opt_result_title">Результат анализа</string>
+    <string name="smart_opt_review_note">Gemini может выбирать только действия, уже реализованные в AndroVanta. Проверь каждую рекомендацию и добавь её в план изменений перед применением.</string>
+    <string name="smart_opt_add_to_plan">Добавить в план изменений</string>
+    <string name="smart_opt_no_recommendations">Текущие настройки не содержат подходящих поддерживаемых оптимизаций.</string>
+    <string name="smart_opt_settings_read_failed">Не удалось прочитать все необходимые настройки Android. Данные не отправлялись в Gemini.</string>
+    <string name="smart_opt_analysis_failed">Не удалось выполнить анализ Gemini.</string>
+    <string name="smart_action_animations">Установить анимации 0,5×</string>
+    <string name="smart_action_blur">Отключить размытие окон</string>
+    <string name="smart_action_mobile_data">Отключить постоянно активные мобильные данные</string>
+    <string name="smart_action_wifi_scan">Отключить фоновое сканирование Wi-Fi</string>
+    <string name="smart_action_ble_scan">Отключить фоновое сканирование Bluetooth</string>
+    <string name="smart_action_adaptive_refresh">Вернуть стандартные настройки частоты обновления Android</string>
+    <string name="smart_action_generic">Поддерживаемая настройка Android</string>
+
 </resources>

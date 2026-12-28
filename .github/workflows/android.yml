@@ -53,6 +53,9 @@ jobs:
           echo "app_version=$APP_VERSION" >> "$GITHUB_OUTPUT"
           echo "build_number=$GITHUB_RUN_NUMBER" >> "$GITHUB_OUTPUT"
 
+      - name: Validate release history normalization script
+        run: python3 -m py_compile scripts/reorder-release-history.py
+
       - name: Run lint, unit tests and release build
         env:
           BUILD_NUMBER: ${{ github.run_number }}
@@ -246,3 +249,9 @@ jobs:
           if ! gh api --method POST "repos/$GITHUB_REPOSITORY/dispatches" -f event_type=refresh-downloads-badge; then
             echo "::warning::Could not trigger downloads badge refresh; the scheduled workflow will retry."
           fi
+
+
+      - name: Normalize stable GitHub release history
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/reorder-release-history.py
