@@ -24,5 +24,4 @@ data class InstalledApp(
     val classification: PackageClass,
     val icon: Bitmap? = null,
     val uad: UadPackageInfo? = null,
-    val permissions: List<PackagePermission> = emptyList()
 )
