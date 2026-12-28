@@ -218,4 +218,12 @@
     <string name="hex_surface">Surface HEX</string>
     <string name="hex_invalid">Use the format #RRGGBB for every field.</string>
     <string name="apply_custom_palette">Apply palette</string>
+    <string name="release_history_title">Release history</string>
+    <string name="release_history_description">Public stable releases from the AndroVanta GitHub repository. Ordered newest first by publication time, with semantic version and numeric build as tie-breakers.</string>
+    <string name="release_history_count">%1$d stable releases</string>
+    <string name="refresh_releases">Refresh</string>
+    <string name="release_history_load_failed">Could not load releases</string>
+    <string name="release_history_empty">No published stable releases were found.</string>
+    <string name="open_release_page">Open release page ↗</string>
+    <string name="retry">Retry</string>
 </resources>
