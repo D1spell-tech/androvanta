@@ -1233,7 +1233,7 @@ private fun TuningScreen(
         staged = staged + (key to StagedTweak(key, value, title, description))
     }
 
-    fun stageProfile(profile: TuningProfile) {
+    fun stageProfile(profile: TuningProfile, title: String, description: String) {
         val targets = linkedMapOf(
             "window_animation_scale" to profile.animationScale,
             "transition_animation_scale" to profile.animationScale,
@@ -1241,15 +1241,13 @@ private fun TuningScreen(
         )
         profile.batterySaver?.let { targets["battery_saver"] = if (it) "1" else "0" }
         targets.forEach { (key, value) ->
-            stage(key, value, context.getString(profile.titleResource()),
-                context.getString(profile.descriptionResource()))
+            stage(key, value, title, description)
         }
     }
 
-    fun stageToggle(toggle: TuningToggle, enabled: Boolean) {
+    fun stageToggle(toggle: TuningToggle, enabled: Boolean, title: String, description: String) {
         val key = "${toggle.namespace}:${toggle.preferenceKey}"
-        stage(key, if (enabled) "1" else "0",
-            context.getString(toggle.titleResource()), context.getString(toggle.descriptionResource()))
+        stage(key, if (enabled) "1" else "0", title, description)
     }
 
     LaunchedEffect(showReview, staged.keys) {
@@ -1289,16 +1287,18 @@ private fun TuningScreen(
         when (category) {
             "profiles" -> {
                 TuningProfile.entries.forEach { profile ->
+                    val profileTitle = stringResource(profile.titleResource())
+                    val profileDescription = stringResource(profile.descriptionResource())
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(stringResource(profile.titleResource()), Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+                                Text(profileTitle, Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
                                 if (state.activeProfile == profile.preferenceValue) {
                                     AssistChip(onClick = {}, enabled = false, label = { Text(stringResource(R.string.profile_active)) })
                                 }
                             }
-                            Text(stringResource(profile.descriptionResource()), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                            OutlinedButton(onClick = { stageProfile(profile) }, enabled = !isBusy, modifier = Modifier.fillMaxWidth()) {
+                            Text(profileDescription, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                            OutlinedButton(onClick = { stageProfile(profile, profileTitle, profileDescription) }, enabled = !isBusy, modifier = Modifier.fillMaxWidth()) {
                                 Text(stringResource(R.string.add_to_change_plan))
                             }
                         }
@@ -1315,15 +1315,19 @@ private fun TuningScreen(
                 }
             }
             "animations" -> {
+                val animationsTitle = stringResource(R.string.tweak_animations_title)
+                val animationsDescription = stringResource(R.string.tweak_animations_description)
+                val batterySaverTitle = stringResource(R.string.tweak_battery_saver_title)
+                val batterySaverDescription = stringResource(R.string.tweak_battery_saver_description)
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(context.getString(R.string.tweak_animations_title), fontWeight = FontWeight.SemiBold)
-                        Text(context.getString(R.string.tweak_animations_description), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                        Text(animationsTitle, fontWeight = FontWeight.SemiBold)
+                        Text(animationsDescription, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             listOf("1.0" to R.string.animation_scale_1x, "0.5" to R.string.animation_scale_half, "0.0" to R.string.animation_scale_off).forEach { (value, label) ->
                                 OutlinedButton(onClick = {
                                     listOf("window_animation_scale", "transition_animation_scale", "animator_duration_scale").forEach { key ->
-                                        stage(key, value, context.getString(R.string.tweak_animations_title), context.getString(R.string.tweak_animations_description))
+                                        stage(key, value, animationsTitle, animationsDescription)
                                     }
                                 }, enabled = !isBusy, modifier = Modifier.weight(1f)) { Text(stringResource(label)) }
                             }
@@ -1332,25 +1336,28 @@ private fun TuningScreen(
                 }
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(context.getString(R.string.tweak_battery_saver_title), fontWeight = FontWeight.SemiBold)
-                        Text(context.getString(R.string.tweak_battery_saver_description), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(batterySaverTitle, fontWeight = FontWeight.SemiBold)
+                        Text(batterySaverDescription, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(onClick = { stage("battery_saver", "1", context.getString(R.string.tweak_battery_saver_title), context.getString(R.string.tweak_battery_saver_description)) }, enabled = !isBusy, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.enable_battery_saver)) }
-                            OutlinedButton(onClick = { stage("battery_saver", "0", context.getString(R.string.tweak_battery_saver_title), context.getString(R.string.tweak_battery_saver_description)) }, enabled = !isBusy, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.disable_battery_saver)) }
+                            OutlinedButton(onClick = { stage("battery_saver", "1", batterySaverTitle, batterySaverDescription) }, enabled = !isBusy, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.enable_battery_saver)) }
+                            OutlinedButton(onClick = { stage("battery_saver", "0", batterySaverTitle, batterySaverDescription) }, enabled = !isBusy, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.disable_battery_saver)) }
                         }
                     }
                 }
             }
             "display" -> {
+                val refreshRateTitle = stringResource(R.string.refresh_rate_title)
+                val refreshRateDescription = stringResource(R.string.refresh_rate_description)
+                val refreshRateDefault = stringResource(R.string.refresh_rate_system_default)
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(stringResource(R.string.refresh_rate_title), fontWeight = FontWeight.SemiBold)
-                        Text(context.getString(R.string.refresh_rate_description), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(refreshRateDescription, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         OutlinedButton(onClick = {
                             listOf("system:peak_refresh_rate", "system:min_refresh_rate").forEach { key ->
-                                stage(key, "__NULL__", context.getString(R.string.refresh_rate_system_default), context.getString(R.string.refresh_rate_description))
+                                stage(key, "__NULL__", refreshRateDefault, refreshRateDescription)
                             }
-                        }, enabled = !isBusy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.refresh_rate_system_default)) }
+                        }, enabled = !isBusy, modifier = Modifier.fillMaxWidth()) { Text(refreshRateDefault) }
                         if (refreshRates.isEmpty()) {
                             Text(stringResource(R.string.refresh_rate_unavailable), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         } else {
@@ -1358,7 +1365,7 @@ private fun TuningScreen(
                                 refreshRates.forEach { rate ->
                                     FilterChip(selected = false, onClick = {
                                         listOf("system:peak_refresh_rate", "system:min_refresh_rate").forEach { key ->
-                                            stage(key, rate.toString(), context.getString(R.string.refresh_rate_title), context.getString(R.string.refresh_rate_description))
+                                            stage(key, rate.toString(), refreshRateTitle, refreshRateDescription)
                                         }
                                     }, enabled = !isBusy, label = { Text("$rate Hz") })
                                 }
@@ -1372,11 +1379,13 @@ private fun TuningScreen(
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         listOf(TuningToggle.MOBILE_DATA_ALWAYS_ON, TuningToggle.WIFI_SCAN_ALWAYS_ENABLED, TuningToggle.BLE_SCAN_ALWAYS_ENABLED).forEach { toggle ->
-                            Text(stringResource(toggle.titleResource()), fontWeight = FontWeight.Medium)
-                            Text(stringResource(toggle.descriptionResource()), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            val title = stringResource(toggle.titleResource())
+                            val description = stringResource(toggle.descriptionResource())
+                            Text(title, fontWeight = FontWeight.Medium)
+                            Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(onClick = { stageToggle(toggle, true) }, enabled = !isBusy, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.enable)) }
-                                OutlinedButton(onClick = { stageToggle(toggle, false) }, enabled = !isBusy, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.disable)) }
+                                OutlinedButton(onClick = { stageToggle(toggle, true, title, description) }, enabled = !isBusy, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.enable)) }
+                                OutlinedButton(onClick = { stageToggle(toggle, false, title, description) }, enabled = !isBusy, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.disable)) }
                             }
                         }
                     }
@@ -1386,13 +1395,15 @@ private fun TuningScreen(
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         listOf(TuningToggle.WINDOW_BLURS, TuningToggle.HIGH_CONTRAST_TEXT, TuningToggle.DISABLE_HW_OVERLAYS, TuningToggle.ALWAYS_FINISH_ACTIVITIES).forEach { toggle ->
-                            Text(stringResource(toggle.titleResource()), fontWeight = FontWeight.Medium)
-                            Text(stringResource(toggle.descriptionResource()), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            val title = stringResource(toggle.titleResource())
+                            val description = stringResource(toggle.descriptionResource())
+                            Text(title, fontWeight = FontWeight.Medium)
+                            Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(onClick = { stageToggle(toggle, true) }, enabled = !isBusy, modifier = Modifier.weight(1f)) {
+                                OutlinedButton(onClick = { stageToggle(toggle, true, title, description) }, enabled = !isBusy, modifier = Modifier.weight(1f)) {
                                     Text(stringResource(if (toggle == TuningToggle.WINDOW_BLURS) R.string.disable_blur else R.string.enable))
                                 }
-                                OutlinedButton(onClick = { stageToggle(toggle, false) }, enabled = !isBusy, modifier = Modifier.weight(1f)) {
+                                OutlinedButton(onClick = { stageToggle(toggle, false, title, description) }, enabled = !isBusy, modifier = Modifier.weight(1f)) {
                                     Text(stringResource(if (toggle == TuningToggle.WINDOW_BLURS) R.string.enable_blur else R.string.disable))
                                 }
                             }
