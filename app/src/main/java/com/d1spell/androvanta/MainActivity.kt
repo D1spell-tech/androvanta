@@ -761,6 +761,13 @@ private fun PackagesScreen(
                     }
                 )
             }
+            item {
+                FilterChip(
+                    selected = selectedCatalogue == UadListFilter.ALL,
+                    onClick = { catalogue = UadListFilter.ALL.name },
+                    label = { Text(stringResource(R.string.filter_all)) }
+                )
+            }
             items(UadListFilter.entries.drop(1)) { item ->
                 FilterChip(
                     selected = selectedCatalogue == item,
