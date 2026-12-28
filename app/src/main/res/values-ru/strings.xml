@@ -232,4 +232,11 @@
     <string name="enable_blur">Включить размытие</string>
     <string name="loading_permissions">Загрузка разрешений приложения…</string>
     <string name="permissions_load_failed">Не удалось прочитать разрешения приложения.</string>
+    <string name="tweak_hw_overlays_title">Отключить аппаратные наложения</string>
+    <string name="tweak_hw_overlays_description">Принудительно передаёт композицию интерфейса GPU вместо аппаратных overlay-плоскостей. Может увеличить нагрузку на GPU и расход энергии или вызвать графические артефакты.</string>
+    <string name="tweak_always_finish_title">Не сохранять действия</string>
+    <string name="tweak_always_finish_description">Параметр разработчика: уничтожает Activity сразу после ухода с экрана. Приложения могут постоянно перезапускаться, несохранённое состояние или работа могут потеряться. В основном предназначено для тестирования.</string>
+    <string name="confirm_risky_tweak_title">Подтверждение экспериментального твика</string>
+    <string name="confirm_hw_overlays">Параметр отключает аппаратные наложения и принудительно использует GPU для композиции интерфейса. Это может увеличить нагрузку на GPU, нагрев и расход батареи или вызвать артефакты изображения. AndroVanta сохранит исходное значение для восстановления.</string>
+    <string name="confirm_always_finish_activities">Параметр уничтожает Activity сразу после ухода с неё. Приложения могут постоянно перезапускаться, терять несохранённое состояние и прерывать работу. Включай это только для осознанного тестирования жизненного цикла Android Activity.</string>
 </resources>
