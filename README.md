@@ -269,7 +269,7 @@ The Android app bundles 5,349 compact package-description entries derived from t
 
 ## License
 
-Original AndroVanta code is copyright (C) 2026 D1spell-tech and is licensed under GNU GPL version 3 only (`GPL-3.0-only`). The root [LICENSE](LICENSE) is the standard, unmodified GPLv3 text; the Free Software Foundation notice at its top identifies copyright in the license document itself, not ownership of AndroVanta. Reused UAD-ng data and the adapted Prune shell transport retain their upstream attribution. See [COPYRIGHT.md](COPYRIGHT.md) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the distinction and exact provenance.
+Copyright (C) 2026 D1spell-tech is the copyright notice for original AndroVanta code and is licensed under GNU GPL version 3 only (`GPL-3.0-only`). The root [LICENSE](LICENSE) is the standard, unmodified GPLv3 text; the Free Software Foundation notice at its top identifies copyright in the license document itself, not ownership of AndroVanta. Reused UAD-ng data and the adapted Prune shell transport retain their upstream attribution. See [COPYRIGHT.md](COPYRIGHT.md) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the distinction and exact provenance.
 
 ## Disclaimer
 

@@ -281,6 +281,6 @@
     <string name="uad_risk_high">High</string>
     <string name="uad_risk_critical">Critical</string>
     <string name="uad_risk_unknown">Unknown</string>
-    <string name="settings_legal_notice">Copyright (C) 2026 D1spell-tech · GPL-3.0-only · Distributed without warranty.</string>
+    <string name="settings_legal_notice">Copyright (C) 2026 D1spell-tech. Free software under GPL-3.0-only; redistribution and modification are permitted. No warranty.</string>
     <string name="open_license">View license</string>
 </resources>
