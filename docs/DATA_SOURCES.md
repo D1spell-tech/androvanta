@@ -55,8 +55,14 @@ this project's GPL-3.0-only distribution. See
 
 ## Network use in the Android app
 
-The app uses Android's `INTERNET` permission only to request public
-AndroVanta release metadata from the GitHub Releases API for the History
-screen. Package inventory, package descriptions, icons, and permission
-details are processed locally. The app does not upload package lists or
-device inventory to AndroVanta or GitHub.
+The Android app uses `INTERNET` to request public GitHub Releases metadata
+for the History screen and the startup update check. When the user chooses to
+download an available update, it also downloads the release APK and its
+SHA-256 checksum asset. Before opening Android's package installer, the app
+checks the checksum, package ID and embedded versionCode. Android handles
+the final signing-certificate verification and requires user confirmation;
+AndroVanta does not install silently.
+
+Package inventory, package descriptions, icons, and permission details are
+processed locally. The app does not upload package lists or device inventory
+to AndroVanta or GitHub.
