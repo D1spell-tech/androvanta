@@ -29,7 +29,7 @@
     <string name="root_unavailable_short">Недоступен</string>
     <string name="check_root">Проверить root-доступ</string>
     <string name="checking_root">Проверка…</string>
-    <string name="root_read_only_note">Для применения обратимых твиков в разделе «Твики» требуется root-доступ.</string>
+    <string name="root_read_only_note">Для привилегированных действий с пакетами и обратимых системных настроек требуется Shizuku или root-доступ.</string>
     <string name="quick_access">Быстрый доступ</string>
     <string name="package_inventory">Список пакетов</string>
     <string name="package_inventory_description">Поиск установленных приложений и просмотр их системного статуса.</string>
@@ -38,7 +38,7 @@
     <string name="scanning_inventory">Сканирование Package Manager…</string>
     <string name="refresh_inventory_description">Повторно получить список приложений без изменения системы.</string>
     <string name="current_build">Текущая версия</string>
-    <string name="current_build_description">AndroVanta %1$s — начальная версия проекта. Список пакетов и проверка root-доступа работают только на чтение. Настройка ядра, изменение пакетов, systemless-удаление и откат появятся после реализации общего движка планирования, проверки и восстановления.</string>
+    <string name="current_build_description">AndroVanta %1$s включает список пакетов и описания UAD-ng, доступ Root / Shizuku, действия над пакетами, обратимые настройки Android, экспериментальные параметры разработчика и историю GitHub-релизов. Настройка ядра, частот CPU/GPU, напряжений и температурных лимитов не реализована.</string>
     <string name="search_packages_hint">Поиск по названию или ID пакета</string>
     <string name="filter_all">Все</string>
     <string name="filter_user">Пользовательские</string>
@@ -62,7 +62,7 @@
     <string name="classification_user">Пользовательский</string>
     <string name="package_scan_failed">Не удалось прочитать список установленных приложений.</string>
     <string name="tuning_profiles">Профили настройки</string>
-    <string name="tuning_intro">Профили применяют небольшой фиксированный набор обратимых настроек Android. Требуется root-доступ; исходные значения сохраняются перед первым изменением.</string>
+    <string name="tuning_intro">Профили применяют фиксированный набор обратимых настроек Android через Shizuku или root. Исходные значения сохраняются перед первым изменением и проверяются повторным чтением.</string>
     <string name="profile_balanced">Баланс</string>
     <string name="profile_balanced_description">Устанавливает масштаб всех трёх системных анимаций Android на 0,5× и не меняет режим энергосбережения.</string>
     <string name="profile_battery">Батарея</string>
@@ -90,7 +90,7 @@
     <string name="tuning_result_applied">Изменения применены и проверены.</string>
     <string name="tuning_result_restored">Исходные значения восстановлены и проверены.</string>
     <string name="tuning_result_no_restore">Сохранённая точка восстановления отсутствует.</string>
-    <string name="tuning_result_root_required">Разреши root-доступ в менеджере root для применения системных твиков.</string>
+    <string name="tuning_result_root_required">Разреши доступ приложению в Shizuku или подтверди root-запрос в менеджере root.</string>
     <string name="tuning_result_read_failed">Не удалось прочитать текущие настройки. Изменения не выполнялись.</string>
     <string name="tuning_result_battery_saver_conflict">Настроено автоматическое энергосбережение или Dynamic Power Savings. Перед применением или восстановлением этого твика отключи автоматический режим в настройках Android.</string>
     <string name="tuning_result_apply_failed">Android отклонил изменение настройки.</string>
@@ -98,8 +98,8 @@
     <string name="tuning_result_rollback_failed">Произошла ошибка, автоматический откат не удалось полностью проверить. Используй «Восстановить» и проверь устройство.</string>
     <string name="tuning_result_storage_failed">Не удалось сохранить или обновить локальную точку восстановления.</string>
     <string name="restore_point_available">Для изменённых настроек сохранена локальная точка восстановления.</string>
-    <string name="tuning_safety_note">Профиль «Производительность» только убирает задержки анимации интерфейса — частоты процессора и графики не повышаются. Энергосбережение — штатный режим Android, который может ограничивать фоновую активность. AndroVanta не меняет его, если настроен автоматический порог или Dynamic Power Savings: ручное переключение может приостановить автоматическую политику. Восстановление возвращает значения, сохранённые AndroVanta, а не последующие ручные изменения.</string>
-    <string name="safety_rule">Безопасность: приложение меняет только три глобальных масштаба анимации и штатный режим энергосбережения Android. Каждое изменяемое значение сохраняется локально, применяется через ограниченную root-операцию и перечитывается для проверки. Пакеты не отключаются; частоты CPU/GPU, напряжения, температурные лимиты и настройки Power HAL не затрагиваются.</string>
+    <string name="tuning_safety_note">Профиль «Производительность» только убирает задержки анимации интерфейса — частоты процессора и графики не повышаются. Энергосбережение — штатный режим Android, который может ограничивать фоновую активность. AndroVanta не меняет его, если настроен автоматический порог или Dynamic Power Savings: ручное переключение может приостановить автоматическую политику. Дополнительные параметры разработчика могут повлиять на графику, расход батареи, фоновое сканирование и жизненный цикл приложений — прочитай предупреждение перед применением. Задачи обслуживания нельзя полностью отменить. Восстановление возвращает значения, сохранённые AndroVanta, а не последующие ручные изменения.</string>
+    <string name="safety_rule">Безопасность: каждая постоянная настройка выбирается из фиксированного списка, исходное значение сохраняется до первого изменения и проверяется повторным чтением. Действия над пакетами используют проверенные команды Package Manager и общую защиту критических компонентов. Экспериментальные параметры и разовые задачи обслуживания сопровождаются отдельными предупреждениями. Частоты CPU/GPU, таблицы напряжений, температурные лимиты, Power HAL и произвольные sysfs-пути не изменяются.</string>
     <string name="change_history">История изменений</string>
     <string name="no_changes_applied">AndroVanta ещё не применял системные твики.</string>
     <string name="history_description">AndroVanta хранит локальную точку восстановления для каждой изменённой настройки. При восстановлении значения возвращаются к сохранённым исходным параметрам и проверяются повторным чтением.</string>
@@ -118,7 +118,7 @@
     <string name="theme_dark">Тёмная</string>
     <string name="theme_amoled">AMOLED чёрная</string>
     <string name="colors_title">Цветовая схема</string>
-    <string name="colors_description">Выбери фирменные цвета AndroVanta, яркую палитру или динамические цвета Material You.</string>
+    <string name="colors_description">Выбери фирменную или яркую палитру, динамические цвета Material You либо задай собственные HEX-коды.</string>
     <string name="colors_androvanta">AndroVanta</string>
     <string name="colors_colorful">Цветная</string>
     <string name="colors_material_you">Material You</string>
