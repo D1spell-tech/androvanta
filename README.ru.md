@@ -85,7 +85,7 @@ CLI сохранён; его профиль изменения пакетов п
 
 | Среда | Точка входа | Доступ |
 |---|---|---|
-| Android-приложение | AndroVanta APK | Список пакетов только на чтение; обратимые твики анимации и энергосбережения с root и восстановлением |
+| Android-приложение | AndroVanta APK | Действия над пакетами через Root / Shizuku, UAD-ng, обратимые твики и история релизов |
 | Android / Termux | optimize.sh / androvanta | Shizuku (rish) или root |
 | Linux / macOS | optimize.sh | ADB |
 | Windows | windows/androvanta.cmd / windows/optimize.cmd | ADB |
