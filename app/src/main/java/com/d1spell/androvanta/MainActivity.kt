@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import android.widget.Toast
+import androidx.core.content.FileProvider
 import android.hardware.display.DisplayManager
 import android.view.Display
 import androidx.compose.foundation.Image
@@ -91,6 +92,8 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tune
 import com.d1spell.androvanta.core.DeviceIdentity
+import com.d1spell.androvanta.core.GithubAppUpdateStatus
+import com.d1spell.androvanta.core.GithubAppUpdater
 import com.d1spell.androvanta.core.GithubRelease
 import com.d1spell.androvanta.core.GithubReleaseRepository
 import com.d1spell.androvanta.core.InstalledApp
@@ -107,6 +110,7 @@ import com.d1spell.androvanta.ui.ThemeMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.util.Locale
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -211,6 +215,13 @@ private fun AndroVantaApp(
     var releases by remember { mutableStateOf<List<GithubRelease>>(emptyList()) }
     var isLoadingReleases by remember { mutableStateOf(false) }
     var releaseError by remember { mutableStateOf<String?>(null) }
+    var appUpdateStatus by remember { mutableStateOf<GithubAppUpdateStatus?>(null) }
+    var isCheckingForUpdates by remember { mutableStateOf(false) }
+    var isDownloadingUpdate by remember { mutableStateOf(false) }
+    var downloadProgress by remember { mutableStateOf(0) }
+    var downloadedUpdateFile by remember { mutableStateOf<File?>(null) }
+    var updateInstallPermissionNeeded by remember { mutableStateOf(false) }
+    var updateActionError by remember { mutableStateOf<String?>(null) }
     var tuningResult by remember { mutableStateOf<TuningOperationResult?>(null) }
     var maintenanceResult by remember { mutableStateOf<ShellResult?>(null) }
     var isTuningBusy by remember { mutableStateOf(false) }
@@ -246,6 +257,88 @@ private fun AndroVantaApp(
             } finally {
                 isLoadingReleases = false
             }
+        }
+    }
+
+    fun checkForAppUpdates() {
+        if (isCheckingForUpdates || isDownloadingUpdate) return
+        scope.launch {
+            isCheckingForUpdates = true
+            appUpdateStatus = null
+            updateActionError = null
+            downloadedUpdateFile = null
+            updateInstallPermissionNeeded = false
+            try {
+                appUpdateStatus = GithubAppUpdater.check(BuildConfig.VERSION_CODE.toLong())
+            } catch (error: Exception) {
+                appUpdateStatus = GithubAppUpdateStatus.Failed(
+                    error.message ?: "Unexpected error while checking GitHub Releases."
+                )
+            } finally {
+                isCheckingForUpdates = false
+            }
+        }
+    }
+
+    fun downloadAppUpdate() {
+        val update = (appUpdateStatus as? GithubAppUpdateStatus.Available)?.update ?: return
+        if (isDownloadingUpdate) return
+        scope.launch {
+            isDownloadingUpdate = true
+            downloadProgress = 0
+            updateActionError = null
+            downloadedUpdateFile = null
+            try {
+                downloadedUpdateFile = GithubAppUpdater.downloadAndVerify(context, update) { progress ->
+                    withContext(Dispatchers.Main.immediate) {
+                        downloadProgress = progress
+                    }
+                }
+            } catch (error: Exception) {
+                updateActionError = error.message ?: "The update could not be downloaded or verified."
+            } finally {
+                isDownloadingUpdate = false
+            }
+        }
+    }
+
+    fun installDownloadedUpdate() {
+        val file = downloadedUpdateFile ?: return
+        if (!file.isFile) {
+            updateActionError = "The cached update APK is no longer available. Download it again."
+            downloadedUpdateFile = null
+            return
+        }
+        if (!context.packageManager.canRequestPackageInstalls()) {
+            updateInstallPermissionNeeded = true
+            runCatching {
+                context.startActivity(
+                    Intent(
+                        Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:${context.packageName}")
+                    )
+                )
+            }.onFailure { error ->
+                updateActionError = error.message ?: "Could not open Android's unknown-app installation settings."
+            }
+            return
+        }
+
+        updateInstallPermissionNeeded = false
+        updateActionError = null
+        runCatching {
+            val apkUri = FileProvider.getUriForFile(
+                context,
+                "${context.packageName}.updates",
+                file
+            )
+            val installIntent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(apkUri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            context.startActivity(installIntent)
+        }.onFailure { error ->
+            updateActionError = error.message ?: "Could not open Android's package installer."
         }
     }
 
@@ -348,6 +441,7 @@ private fun AndroVantaApp(
         deviceIdentity = withContext(Dispatchers.IO) { DeviceIdentity.read() }
         accessManager.refresh()
         refreshReleaseHistory()
+        checkForAppUpdates()
     }
 
     val privileged = accessState.privileged
@@ -485,6 +579,16 @@ private fun AndroVantaApp(
                 themeMode = themeMode,
                 accentPalette = accentPalette,
                 customPalette = customPalette,
+                updateStatus = appUpdateStatus,
+                isCheckingForUpdates = isCheckingForUpdates,
+                isDownloadingUpdate = isDownloadingUpdate,
+                downloadProgress = downloadProgress,
+                hasDownloadedUpdate = downloadedUpdateFile != null,
+                installPermissionNeeded = updateInstallPermissionNeeded,
+                updateActionError = updateActionError,
+                onCheckForUpdates = ::checkForAppUpdates,
+                onDownloadUpdate = ::downloadAppUpdate,
+                onInstallUpdate = ::installDownloadedUpdate,
                 onLanguageChanged = onLanguageChanged,
                 onThemeModeChanged = onThemeModeChanged,
                 onAccentPaletteChanged = onAccentPaletteChanged,
@@ -1673,6 +1777,16 @@ private fun SettingsScreen(
     themeMode: ThemeMode,
     accentPalette: AccentPalette,
     customPalette: com.d1spell.androvanta.ui.CustomPaletteHex,
+    updateStatus: GithubAppUpdateStatus?,
+    isCheckingForUpdates: Boolean,
+    isDownloadingUpdate: Boolean,
+    downloadProgress: Int,
+    hasDownloadedUpdate: Boolean,
+    installPermissionNeeded: Boolean,
+    updateActionError: String?,
+    onCheckForUpdates: () -> Unit,
+    onDownloadUpdate: () -> Unit,
+    onInstallUpdate: () -> Unit,
     onLanguageChanged: (AppLanguage) -> Unit,
     onThemeModeChanged: (ThemeMode) -> Unit,
     onAccentPaletteChanged: (AccentPalette) -> Unit,
@@ -1727,6 +1841,105 @@ private fun SettingsScreen(
 
         if (accentPalette == AccentPalette.MATERIAL_YOU && Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
             Text(stringResource(R.string.material_you_unavailable), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+        }
+
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    stringResource(R.string.app_updates_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    stringResource(R.string.app_updates_description),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                when (val status = updateStatus) {
+                    null -> Text(
+                        stringResource(
+                            if (isCheckingForUpdates) R.string.checking_for_updates
+                            else R.string.app_update_not_checked
+                        ),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    is GithubAppUpdateStatus.UpToDate -> Text(
+                        stringResource(R.string.app_up_to_date, status.latestTagName),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    is GithubAppUpdateStatus.Available -> Text(
+                        stringResource(R.string.app_update_available, status.update.tagName),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    is GithubAppUpdateStatus.Failed -> Text(
+                        stringResource(R.string.app_update_check_failed, status.message),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+                if (isCheckingForUpdates) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                        Text(stringResource(R.string.checking_for_updates), style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+                OutlinedButton(
+                    onClick = onCheckForUpdates,
+                    enabled = !isCheckingForUpdates && !isDownloadingUpdate,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(stringResource(R.string.check_for_updates))
+                }
+                if (updateStatus is GithubAppUpdateStatus.Available && !hasDownloadedUpdate && !isDownloadingUpdate) {
+                    Button(onClick = onDownloadUpdate, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.download_update))
+                    }
+                }
+                if (isDownloadingUpdate) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                        Text(
+                            stringResource(R.string.downloading_update, downloadProgress),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
+                if (hasDownloadedUpdate && !isDownloadingUpdate) {
+                    Text(
+                        stringResource(R.string.update_download_ready),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Button(onClick = onInstallUpdate, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.install_downloaded_update))
+                    }
+                }
+                if (installPermissionNeeded) {
+                    Text(
+                        stringResource(R.string.update_unknown_sources_required),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.tertiary
+                    )
+                }
+                updateActionError?.let { error ->
+                    Text(
+                        stringResource(R.string.update_action_failed, error),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
         }
 
         HorizontalDivider()
