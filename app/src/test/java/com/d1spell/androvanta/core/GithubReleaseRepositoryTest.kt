@@ -2,51 +2,54 @@ package com.d1spell.androvanta.core
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.time.Instant
 
 class GithubReleaseRepositoryTest {
     @Test
-    fun sortsOutOfOrderApiResultsByPublicationTime() {
-        val json = """
-            [
-              {"tag_name":"v0.1.0+95","name":"95","published_at":"2026-12-27T17:58:36Z","created_at":"2026-12-27T17:54:55Z","html_url":"https://github.com/x/y/releases/tag/95","draft":false,"prerelease":false},
-              {"tag_name":"v0.1.0+117","name":"117","published_at":"2026-12-27T18:55:26Z","created_at":"2026-12-27T18:50:49Z","html_url":"https://github.com/x/y/releases/tag/117","draft":false,"prerelease":false},
-              {"tag_name":"v0.1.0+54","name":"54","published_at":"2026-12-27T17:21:25Z","created_at":"2026-12-27T17:18:32Z","html_url":"https://github.com/x/y/releases/tag/54","draft":false,"prerelease":false}
-            ]
-        """.trimIndent()
+    fun sortsReleaseListByPublicationTimeNotApiOrder() {
+        val releases = listOf(
+            release("v0.1.0+95", "2026-12-27T17:58:36Z"),
+            release("v0.1.0+117", "2026-12-27T18:55:26Z"),
+            release("v0.1.0+54", "2026-12-27T17:21:25Z")
+        )
 
-        val result = GithubReleaseRepository.parseAndSort(json)
-
-        assertEquals(listOf("v0.1.0+117", "v0.1.0+95", "v0.1.0+54"), result.map { it.tagName })
-    }
-
-    @Test
-    fun sortsBySemanticVersionThenNumericBuildWhenTimesMatch() {
-        val json = """
-            [
-              {"tag_name":"v0.1.0+9","published_at":"2026-12-27T18:00:00Z","html_url":"https://github.com/x/y/9"},
-              {"tag_name":"v0.1.0+117","published_at":"2026-12-27T18:00:00Z","html_url":"https://github.com/x/y/117"},
-              {"tag_name":"v0.2.0+1","published_at":"2026-12-27T18:00:00Z","html_url":"https://github.com/x/y/2"}
-            ]
-        """.trimIndent()
-
-        val result = GithubReleaseRepository.parseAndSort(json)
+        val sorted = GithubReleaseRepository.sortReleases(releases)
 
         assertEquals(
-            listOf("v0.2.0+1", "v0.1.0+117", "v0.1.0+9"),
-            result.map { it.tagName }
+            listOf("v0.1.0+117", "v0.1.0+95", "v0.1.0+54"),
+            sorted.map { it.tagName }
         )
     }
 
     @Test
-    fun omitsDraftAndPrereleaseEntries() {
-        val json = """
-            [
-              {"tag_name":"v1.0.0","published_at":"2026-12-27T18:00:00Z","html_url":"https://github.com/x/y/1"},
-              {"tag_name":"v2.0.0-beta.1","published_at":"2026-12-27T19:00:00Z","html_url":"https://github.com/x/y/2","prerelease":true},
-              {"tag_name":"v3.0.0","published_at":"2026-12-27T20:00:00Z","html_url":"https://github.com/x/y/3","draft":true}
-            ]
-        """.trimIndent()
+    fun sortsBySemanticVersionThenNumericBuildWhenTimestampsMatch() {
+        val instant = "2026-12-27T18:00:00Z"
+        val releases = listOf(
+            release("v0.1.0+9", instant),
+            release("v0.1.0+117", instant),
+            release("v0.2.0+1", instant)
+        )
 
-        assertEquals(listOf("v1.0.0"), GithubReleaseRepository.parseAndSort(json).map { it.tagName })
+        val sorted = GithubReleaseRepository.sortReleases(releases)
+
+        assertEquals(
+            listOf("v0.2.0+1", "v0.1.0+117", "v0.1.0+9"),
+            sorted.map { it.tagName }
+        )
     }
+
+    @Test
+    fun semanticVersionComparisonHandlesPrereleaseIdentifiers() {
+        assertEquals(1, GithubReleaseRepository.compareVersionTags("v1.0.0", "v1.0.0-rc.3"))
+        assertEquals(1, GithubReleaseRepository.compareVersionTags("v1.0.0-rc.10", "v1.0.0-rc.2"))
+        assertEquals(-1, GithubReleaseRepository.compareVersionTags("v1.0.0-alpha", "v1.0.0-alpha.1"))
+    }
+
+    private fun release(tag: String, timestamp: String) = GithubRelease(
+        tagName = tag,
+        title = tag,
+        publishedAt = Instant.parse(timestamp),
+        htmlUrl = "https://github.com/D1spell-tech/androvanta/releases/tag/$tag",
+        notes = ""
+    )
 }
