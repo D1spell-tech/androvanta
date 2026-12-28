@@ -36,7 +36,7 @@ object PackageActions {
         userId: Int = 0
     ): ShellResult {
         require(ShellCommands.isValidPackageName(packageName))
-        require(packageName !in protectedPackages) { "Protected system package cannot be uninstalled." }
+        require(!PackageClassification.isProtected(packageName)) { "Protected system package cannot be uninstalled." }
         return shell.run(ShellCommands.uninstallForUser(packageName, userId)).let { result ->
             if (result.succeeded && result.output.contains("Success", ignoreCase = true)) result
             else if (result.succeeded) result.copy(exitCode = -4, stderr = "Package Manager did not confirm the uninstall.")
@@ -50,7 +50,7 @@ object PackageActions {
         userId: Int = 0
     ): ShellResult {
         require(ShellCommands.isValidPackageName(packageName))
-        require(packageName !in protectedPackages) { "Protected system package cannot be changed." }
+        require(!PackageClassification.isProtected(packageName)) { "Protected system package cannot be changed." }
         return shell.run(ShellCommands.installExisting(packageName, userId))
     }
 
