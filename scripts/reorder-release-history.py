@@ -179,6 +179,28 @@ def release_exists(tag: str) -> bool:
     ).returncode == 0
 
 
+def flatten_paginated_json(payload: str) -> list[dict[str, Any]]:
+    """Flatten gh api --paginate --slurp output into API records.
+
+    Without --jq, --slurp returns one outer array containing each page array.
+    Accept a plain record array too, which keeps the helper reusable in tests
+    and avoids coupling callers to single-page versus multi-page responses.
+    """
+    parsed = json.loads(payload)
+    if not isinstance(parsed, list):
+        raise RuntimeError("Paginated GitHub API response must be a JSON array")
+    if not parsed:
+        return []
+    if all(isinstance(item, dict) for item in parsed):
+        return parsed
+    if all(isinstance(page, list) for page in parsed):
+        flattened = [item for page in parsed for item in page]
+        if not all(isinstance(item, dict) for item in flattened):
+            raise RuntimeError("Paginated GitHub API response contains non-object records")
+        return flattened
+    raise RuntimeError("Unexpected paginated GitHub API response shape")
+
+
 def total_download_count(releases: list[dict[str, Any]]) -> int:
     return sum(
         int(asset.get("download_count") or 0)
@@ -220,10 +242,8 @@ def main() -> int:
         "--paginate",
         "--slurp",
         f"repos/{REPOSITORY}/releases?per_page=100",
-        "--jq",
-        "add",
     )
-    releases = json.loads(payload)
+    releases = flatten_paginated_json(payload)
     stable = [
         item for item in releases
         if not item.get("draft") and not item.get("prerelease")
@@ -290,10 +310,13 @@ def main() -> int:
         "--paginate",
         "--slurp",
         f"repos/{REPOSITORY}/releases?per_page=100",
-        "--jq",
-        "add | [.[] | select(.draft == false and .prerelease == false) | .tag_name]",
     )
-    actual = json.loads(verification)
+    verified_releases = flatten_paginated_json(verification)
+    actual = [
+        item["tag_name"]
+        for item in verified_releases
+        if not item.get("draft") and not item.get("prerelease")
+    ]
     if actual[:len(expected_order)] != expected_order:
         raise RuntimeError(f"GitHub release order verification failed: {actual}")
     update_download_baseline(original_download_total)

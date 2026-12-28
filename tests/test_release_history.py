@@ -75,6 +75,32 @@ class ReleaseOrderingTests(unittest.TestCase):
         ]
         self.assertEqual(14, RELEASE_HISTORY.total_download_count(releases))
 
+    def test_flatten_paginated_response_from_gh_slurp(self) -> None:
+        payload = """
+        [
+          [
+            {"tag_name": "v0.1.0+3"},
+            {"tag_name": "v0.1.0+2"}
+          ],
+          [
+            {"tag_name": "v0.1.0+1"}
+          ]
+        ]
+        """
+        flattened = RELEASE_HISTORY.flatten_paginated_json(payload)
+        self.assertEqual(
+            ["v0.1.0+3", "v0.1.0+2", "v0.1.0+1"],
+            [item["tag_name"] for item in flattened],
+        )
+
+    def test_flatten_paginated_response_accepts_single_page(self) -> None:
+        payload = '[{"tag_name": "v0.1.0+1"}]'
+        flattened = RELEASE_HISTORY.flatten_paginated_json(payload)
+        self.assertEqual(["v0.1.0+1"], [item["tag_name"] for item in flattened])
+
+    def test_flatten_paginated_response_accepts_empty_pages(self) -> None:
+        self.assertEqual([], RELEASE_HISTORY.flatten_paginated_json("[]"))
+
     def test_publication_timestamp_falls_back_to_created_at(self) -> None:
         older = release("v0.1.0+10", "2026-12-27T17:00:00Z")
         fallback = {"tag_name": "v0.1.0+11", "created_at": "2026-12-27T18:00:00Z"}
