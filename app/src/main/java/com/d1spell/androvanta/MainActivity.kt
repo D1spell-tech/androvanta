@@ -425,6 +425,7 @@ private fun AndroVantaApp(
                 error = scanError,
                 privileged = privileged,
                 onScan = ::scanPackages,
+                onLoadPermissions = inventory::permissionsFor,
                 onSetEnabled = { app, enabled ->
                     runPackageAction { shell ->
                         PackageActions.setEnabled(shell, app.packageName, enabled)
@@ -649,6 +650,7 @@ private fun PackagesScreen(
     error: Int?,
     privileged: Boolean,
     onScan: () -> Unit,
+    onLoadPermissions: suspend (String) -> List<PackagePermission>,
     onSetEnabled: (InstalledApp, Boolean) -> Unit,
     onUninstallForUser: (InstalledApp) -> Unit,
     onSetPermission: (InstalledApp, PackagePermission, Boolean) -> Unit
@@ -832,6 +834,7 @@ private fun PackagesScreen(
         PackageDetailDialog(
             app = app,
             privileged = privileged,
+            onLoadPermissions = onLoadPermissions,
             onDismiss = { selectedPackageName = null },
             onSetEnabled = { enabled -> onSetEnabled(app, enabled) },
             onUninstallForUser = { onUninstallForUser(app) },
@@ -905,6 +908,7 @@ private fun PackageRow(app: InstalledApp, onClick: () -> Unit) {
 private fun PackageDetailDialog(
     app: InstalledApp,
     privileged: Boolean,
+    onLoadPermissions: suspend (String) -> List<PackagePermission>,
     onDismiss: () -> Unit,
     onSetEnabled: (Boolean) -> Unit,
     onUninstallForUser: () -> Unit,
@@ -912,7 +916,19 @@ private fun PackageDetailDialog(
 ) {
     var pendingAction by remember(app.packageName) { mutableStateOf<String?>(null) }
     var showActionConfirm by remember(app.packageName) { mutableStateOf(false) }
+    var loadedPermissions by remember(app.packageName) { mutableStateOf<List<PackagePermission>?>(null) }
+    var permissionLoadFailed by remember(app.packageName) { mutableStateOf(false) }
     val context = LocalContext.current
+
+    LaunchedEffect(app.packageName) {
+        permissionLoadFailed = false
+        loadedPermissions = try {
+            onLoadPermissions(app.packageName)
+        } catch (_: Exception) {
+            permissionLoadFailed = true
+            emptyList()
+        }
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -1001,10 +1017,17 @@ private fun PackageDetailDialog(
 
                 HorizontalDivider()
                 Text(stringResource(R.string.package_permissions_title), fontWeight = FontWeight.SemiBold)
-                if (app.permissions.isEmpty()) {
+                if (loadedPermissions == null) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                        Text(stringResource(R.string.loading_permissions), style = MaterialTheme.typography.bodySmall)
+                    }
+                } else if (permissionLoadFailed) {
+                    Text(stringResource(R.string.permissions_load_failed), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                } else if (loadedPermissions.isNullOrEmpty()) {
                     Text(stringResource(R.string.no_declared_permissions), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else {
-                    app.permissions.forEach { permission ->
+                    loadedPermissions.orEmpty().forEach { permission ->
                         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text(permission.name, style = MaterialTheme.typography.labelSmall)
                             Row(verticalAlignment = Alignment.CenterVertically) {
