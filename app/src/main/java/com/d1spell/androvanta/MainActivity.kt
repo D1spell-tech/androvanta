@@ -1,6 +1,31 @@
 package com.d1spell.androvanta
 
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import android.widget.Toast
+import android.hardware.display.DisplayManager
+import android.view.Display
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.graphics.asImageBitmap
+import com.d1spell.androvanta.core.AccessTuningEngine
+import com.d1spell.androvanta.core.MaintenanceAction
+import com.d1spell.androvanta.core.TuningToggle
+import com.d1spell.androvanta.core.PackageActions
+import com.d1spell.androvanta.core.PackagePermission
+import com.d1spell.androvanta.core.access.AccessManager
+import com.d1spell.androvanta.core.access.AccessKind
+import com.d1spell.androvanta.core.access.AccessState
+import com.d1spell.androvanta.core.access.PrivilegedShell
+import com.d1spell.androvanta.core.access.ShellResult
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
@@ -64,10 +89,6 @@ import com.d1spell.androvanta.core.DeviceIdentity
 import com.d1spell.androvanta.core.InstalledApp
 import com.d1spell.androvanta.core.PackageClass
 import com.d1spell.androvanta.core.PackageInventory
-import com.d1spell.androvanta.core.RootAccess
-import com.d1spell.androvanta.core.RootProbeResult
-import com.d1spell.androvanta.core.SavedTuningState
-import com.d1spell.androvanta.core.TuningEngine
 import com.d1spell.androvanta.core.TuningOperationResult
 import com.d1spell.androvanta.core.TuningProfile
 import com.d1spell.androvanta.core.TuningResultCode
@@ -149,32 +170,41 @@ class MainActivity : ComponentActivity() {
 private fun AndroVantaApp(
     themeMode: ThemeMode,
     accentPalette: AccentPalette,
+    customPalette: com.d1spell.androvanta.ui.CustomPaletteHex,
     onThemeModeChanged: (ThemeMode) -> Unit,
     onAccentPaletteChanged: (AccentPalette) -> Unit,
+    onCustomPaletteChanged: (com.d1spell.androvanta.ui.CustomPaletteHex) -> Unit,
     onLanguageChanged: (AppLanguage) -> Unit
 ) {
     val context = LocalContext.current
     val inventory = remember { PackageInventory(context) }
+    val accessManager = remember { AccessManager(context) }
+    val accessState by accessManager.state.collectAsState()
     val scope = rememberCoroutineScope()
 
     var destination by rememberSaveable { mutableStateOf(Destination.OVERVIEW.name) }
-    var rootState by remember { mutableStateOf<RootProbeResult>(RootProbeResult.NotChecked) }
     var apps by remember { mutableStateOf<List<InstalledApp>>(emptyList()) }
     var isScanning by remember { mutableStateOf(false) }
     var scanError by remember { mutableStateOf<Int?>(null) }
     var deviceIdentity by remember {
         mutableStateOf(DeviceIdentity("${Build.MANUFACTURER} ${Build.MODEL}", Build.MODEL, Build.DEVICE))
     }
-    var tuningState by remember { mutableStateOf(TuningEngine.savedState(context)) }
+    var tuningState by remember { mutableStateOf(AccessTuningEngine.savedState(context)) }
     var tuningResult by remember { mutableStateOf<TuningOperationResult?>(null) }
+    var maintenanceResult by remember { mutableStateOf<ShellResult?>(null) }
     var isTuningBusy by remember { mutableStateOf(false) }
+    val availableRefreshRates = remember(context) { supportedRefreshRates(context) }
+
+    DisposableEffect(accessManager) {
+        onDispose { accessManager.close() }
+    }
 
     fun scanPackages() {
         scope.launch {
             isScanning = true
             scanError = null
             try {
-                apps = inventory.scan()
+                apps = withContext(Dispatchers.IO) { inventory.scan() }
             } catch (_: Exception) {
                 scanError = R.string.package_scan_failed
             } finally {
@@ -183,41 +213,117 @@ private fun AndroVantaApp(
         }
     }
 
-    fun checkRoot() {
+    fun requestRoot() {
         scope.launch {
-            rootState = RootProbeResult.Checking
-            rootState = withContext(Dispatchers.IO) { RootAccess.probe() }
+            val granted = accessManager.requestRoot()
+            accessManager.refresh()
+            Toast.makeText(
+                context,
+                if (granted) "Root access granted." else "Root access was not granted.",
+                Toast.LENGTH_SHORT
+            ).show()
+            if (granted) tuningState = AccessTuningEngine.savedState(context)
         }
     }
 
-    fun runTuning(action: () -> TuningOperationResult) {
+    fun connectShizuku() {
+        accessManager.refresh()
+        if (accessState.shizukuRunning) {
+            accessManager.requestShizukuPermission()
+        } else {
+            val launchIntent = context.packageManager.getLaunchIntentForPackage(AccessManager.SHIZUKU_PACKAGE)
+            val intent = launchIntent ?: Intent(
+                Intent.ACTION_VIEW,
+                Uri.parse("https://shizuku.rikka.app/")
+            )
+            runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                .onFailure {
+                    Toast.makeText(context, "Install and start Shizuku, then connect it using Wireless debugging.", Toast.LENGTH_LONG).show()
+                }
+        }
+    }
+
+    fun runTuning(action: suspend () -> TuningOperationResult) {
         if (isTuningBusy) return
         scope.launch {
             isTuningBusy = true
             tuningResult = null
+            maintenanceResult = null
             val result = withContext(Dispatchers.IO) {
-                try {
-                    action()
-                } catch (error: Exception) {
+                runCatching { action() }.getOrElse { error ->
                     TuningOperationResult(
-                        TuningResultCode.APPLY_FAILED,
+                        com.d1spell.androvanta.core.TuningResultCode.APPLY_FAILED,
                         error.message ?: "Unexpected tuning error."
                     )
                 }
             }
             tuningResult = result
-            tuningState = TuningEngine.savedState(context)
+            tuningState = AccessTuningEngine.savedState(context)
             isTuningBusy = false
+        }
+    }
+
+    fun runMaintenance(action: MaintenanceAction) {
+        if (isTuningBusy) return
+        val shell = accessManager.shell()
+        if (shell == null) {
+            Toast.makeText(context, "Shizuku or root access is required.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        scope.launch {
+            isTuningBusy = true
+            maintenanceResult = withContext(Dispatchers.IO) {
+                AccessTuningEngine.runMaintenance(shell, action)
+            }
+            isTuningBusy = false
+            Toast.makeText(
+                context,
+                if (maintenanceResult?.succeeded == true) "Maintenance command completed."
+                else maintenanceResult?.output ?: "Maintenance command failed.",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
+    fun runPackageAction(action: suspend (PrivilegedShell) -> ShellResult) {
+        val shell = accessManager.shell()
+        if (shell == null) {
+            Toast.makeText(context, "Shizuku or root access is required for package changes.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching { action(shell) }.getOrElse {
+                    ShellResult(-1, "", it.message ?: "Package operation failed.")
+                }
+            }
+            Toast.makeText(
+                context,
+                if (result.succeeded) result.output.ifBlank { "Operation completed." }
+                else result.output.ifBlank { "Operation failed (exit ${result.exitCode})." },
+                Toast.LENGTH_LONG
+            ).show()
+            if (result.succeeded) scanPackages()
         }
     }
 
     LaunchedEffect(Unit) {
         scanPackages()
         deviceIdentity = withContext(Dispatchers.IO) { DeviceIdentity.read() }
+        accessManager.refresh()
     }
 
-    val selectedDestination = Destination.entries.firstOrNull { it.name == destination }
+    val privileged = accessState.privileged
+    val visibleDestinations = remember(privileged) {
+        Destination.entries.filter {
+            privileged || (it != Destination.TUNING && it != Destination.HISTORY)
+        }
+    }
+    val requestedDestination = Destination.entries.firstOrNull { it.name == destination }
         ?: Destination.OVERVIEW
+    val selectedDestination = if (!privileged &&
+        requestedDestination in setOf(Destination.TUNING, Destination.HISTORY)
+    ) Destination.OVERVIEW else requestedDestination
 
     Scaffold(
         topBar = {
@@ -236,7 +342,7 @@ private fun AndroVantaApp(
         },
         bottomBar = {
             NavigationBar {
-                Destination.entries.forEach { item ->
+                visibleDestinations.forEach { item ->
                     NavigationBarItem(
                         selected = selectedDestination == item,
                         onClick = { destination = item.name },
@@ -267,11 +373,13 @@ private fun AndroVantaApp(
         when (selectedDestination) {
             Destination.OVERVIEW -> OverviewScreen(
                 modifier = Modifier.padding(insets),
-                rootState = rootState,
+                accessState = accessState,
                 deviceIdentity = deviceIdentity,
                 appCount = apps.size,
                 isScanning = isScanning,
-                onCheckRoot = ::checkRoot,
+                onRequestRoot = ::requestRoot,
+                onConnectShizuku = ::connectShizuku,
+                onRefreshAccess = accessManager::refresh,
                 onScan = ::scanPackages,
                 onOpenPackages = { destination = Destination.PACKAGES.name }
             )
@@ -280,17 +388,69 @@ private fun AndroVantaApp(
                 apps = apps,
                 isScanning = isScanning,
                 error = scanError,
-                onScan = ::scanPackages
+                privileged = privileged,
+                onScan = ::scanPackages,
+                onSetEnabled = { app, enabled ->
+                    runPackageAction { shell ->
+                        PackageActions.setEnabled(shell, app.packageName, enabled)
+                    }
+                },
+                onUninstallForUser = { app ->
+                    runPackageAction { shell ->
+                        PackageActions.uninstallForUser(shell, app.packageName)
+                    }
+                },
+                onSetPermission = { app, permission, grant ->
+                    runPackageAction { shell ->
+                        PackageActions.setPermission(shell, app.packageName, permission, grant)
+                    }
+                }
             )
             Destination.TUNING -> TuningScreen(
                 modifier = Modifier.padding(insets),
                 state = tuningState,
                 result = tuningResult,
+                maintenanceResult = maintenanceResult,
                 isBusy = isTuningBusy,
-                onApplyProfile = { profile -> runTuning { TuningEngine.applyProfile(context, profile) } },
-                onSetAnimationScale = { scale -> runTuning { TuningEngine.setAnimationScale(context, scale) } },
-                onSetBatterySaver = { enabled -> runTuning { TuningEngine.setBatterySaver(context, enabled) } },
-                onRestore = { runTuning { TuningEngine.restore(context) } }
+                accessDescription = accessState.accessDescription,
+                refreshRates = availableRefreshRates,
+                onApplyProfile = { profile ->
+                    runTuning {
+                        accessManager.shell()?.let { AccessTuningEngine.applyProfile(context, it, profile) }
+                            ?: TuningOperationResult(com.d1spell.androvanta.core.TuningResultCode.ROOT_REQUIRED)
+                    }
+                },
+                onSetAnimationScale = { scale ->
+                    runTuning {
+                        accessManager.shell()?.let { AccessTuningEngine.setAnimationScale(context, it, scale) }
+                            ?: TuningOperationResult(com.d1spell.androvanta.core.TuningResultCode.ROOT_REQUIRED)
+                    }
+                },
+                onSetBatterySaver = { enabled ->
+                    runTuning {
+                        accessManager.shell()?.let { AccessTuningEngine.setBatterySaver(context, it, enabled) }
+                            ?: TuningOperationResult(com.d1spell.androvanta.core.TuningResultCode.ROOT_REQUIRED)
+                    }
+                },
+                onSetToggle = { toggle, enabled ->
+                    runTuning {
+                        accessManager.shell()?.let { AccessTuningEngine.setToggle(context, it, toggle, enabled) }
+                            ?: TuningOperationResult(com.d1spell.androvanta.core.TuningResultCode.ROOT_REQUIRED)
+                    }
+                },
+                onSetRefreshRate = { rate ->
+                    runTuning {
+                        accessManager.shell()?.let { AccessTuningEngine.setRefreshRate(context, it, rate) }
+                            ?: TuningOperationResult(com.d1spell.androvanta.core.TuningResultCode.ROOT_REQUIRED)
+                    }
+                },
+                onRunMaintenance = ::runMaintenance,
+                onRestore = {
+                    runTuning {
+                        accessManager.shell()?.let { AccessTuningEngine.restore(context, it) }
+                            ?: TuningOperationResult(com.d1spell.androvanta.core.TuningResultCode.ROOT_REQUIRED)
+                    }
+                }
             )
             Destination.HISTORY -> HistoryScreen(
                 modifier = Modifier.padding(insets),
@@ -301,9 +461,11 @@ private fun AndroVantaApp(
                 language = AppPreferences.language(context),
                 themeMode = themeMode,
                 accentPalette = accentPalette,
+                customPalette = customPalette,
                 onLanguageChanged = onLanguageChanged,
                 onThemeModeChanged = onThemeModeChanged,
-                onAccentPaletteChanged = onAccentPaletteChanged
+                onAccentPaletteChanged = onAccentPaletteChanged,
+                onCustomPaletteChanged = onCustomPaletteChanged
             )
         }
     }
@@ -320,19 +482,18 @@ private fun Destination.titleResource(): Int = when (this) {
 @Composable
 private fun OverviewScreen(
     modifier: Modifier = Modifier,
-    rootState: RootProbeResult,
+    accessState: AccessState,
     deviceIdentity: DeviceIdentity,
     appCount: Int,
     isScanning: Boolean,
-    onCheckRoot: () -> Unit,
+    onRequestRoot: () -> Unit,
+    onConnectShizuku: () -> Unit,
+    onRefreshAccess: () -> Unit,
     onScan: () -> Unit,
     onOpenPackages: () -> Unit
 ) {
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Card(
@@ -340,32 +501,16 @@ private fun OverviewScreen(
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    stringResource(R.string.device_snapshot),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Text(
-                    deviceIdentity.displayName,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold
-                )
+                Text(stringResource(R.string.device_snapshot), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                Text(deviceIdentity.displayName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                 DeviceDetail(R.string.device_model, deviceIdentity.model)
                 DeviceDetail(R.string.device_codename, deviceIdentity.codename)
                 DeviceDetail(R.string.android_version, Build.VERSION.RELEASE)
                 DeviceDetail(R.string.sdk_version, Build.VERSION.SDK_INT.toString())
                 HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    MetricTile(
-                        stringResource(R.string.metric_packages),
-                        appCount.toString(),
-                        Modifier.weight(1f)
-                    )
-                    MetricTile(
-                        stringResource(R.string.metric_android),
-                        Build.VERSION.RELEASE,
-                        Modifier.weight(1f)
-                    )
+                    MetricTile(stringResource(R.string.metric_packages), appCount.toString(), Modifier.weight(1f))
+                    MetricTile(stringResource(R.string.metric_android), Build.VERSION.RELEASE, Modifier.weight(1f))
                 }
             }
         }
@@ -373,38 +518,39 @@ private fun OverviewScreen(
         SectionHeader(R.string.access)
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.root_shell), fontWeight = FontWeight.SemiBold)
-                        Text(
-                            rootStatusText(rootState),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
-                    RootStatusPill(rootState)
-                }
-                Button(
-                    onClick = onCheckRoot,
-                    enabled = rootState !is RootProbeResult.Checking,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    if (rootState is RootProbeResult.Checking) {
-                        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                        Spacer(Modifier.size(8.dp))
-                    }
+                Text(
+                    text = if (accessState.privileged) accessState.accessDescription else stringResource(R.string.no_privileged_access),
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (accessState.privileged) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = when {
+                        accessState.active == AccessKind.ROOT -> stringResource(R.string.root_access_active)
+                        accessState.active == AccessKind.SHIZUKU && accessState.shizukuUid == 0 -> stringResource(R.string.shizuku_root_active)
+                        accessState.active == AccessKind.SHIZUKU -> stringResource(R.string.shizuku_shell_active)
+                        accessState.shizukuTooOld -> stringResource(R.string.shizuku_too_old)
+                        accessState.shizukuRunning && !accessState.shizukuPermission -> stringResource(R.string.shizuku_permission_needed)
+                        else -> stringResource(R.string.access_features_hidden)
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Button(onClick = onConnectShizuku, modifier = Modifier.fillMaxWidth()) {
                     Text(
                         stringResource(
-                            if (rootState is RootProbeResult.Checking) {
-                                R.string.checking_root
-                            } else {
-                                R.string.check_root
-                            }
+                            if (accessState.shizukuRunning && !accessState.shizukuPermission) R.string.grant_shizuku_permission
+                            else R.string.connect_shizuku
                         )
                     )
                 }
+                OutlinedButton(onClick = onRequestRoot, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.request_root_access))
+                }
+                TextButton(onClick = onRefreshAccess, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.refresh_access_status))
+                }
                 Text(
-                    stringResource(R.string.root_read_only_note),
+                    stringResource(R.string.access_shizuku_note),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -420,17 +566,9 @@ private fun OverviewScreen(
             ) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(stringResource(R.string.package_inventory), fontWeight = FontWeight.SemiBold)
-                    Text(
-                        stringResource(R.string.package_inventory_description),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Text(stringResource(R.string.package_inventory_description), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Text(
-                    stringResource(R.string.open),
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.SemiBold
-                )
+                Text(stringResource(R.string.open), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
             }
         }
         Card(modifier = Modifier.fillMaxWidth(), onClick = onScan) {
@@ -442,10 +580,7 @@ private fun OverviewScreen(
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(stringResource(R.string.refresh_inventory), fontWeight = FontWeight.SemiBold)
                     Text(
-                        stringResource(
-                            if (isScanning) R.string.scanning_inventory
-                            else R.string.refresh_inventory_description
-                        ),
+                        stringResource(if (isScanning) R.string.scanning_inventory else R.string.refresh_inventory_description),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -455,11 +590,7 @@ private fun OverviewScreen(
         }
 
         SectionHeader(R.string.current_build)
-        Text(
-            stringResource(R.string.current_build_description, BuildConfig.VERSION_NAME),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        Text(stringResource(R.string.current_build_description, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
