@@ -6,7 +6,6 @@ import org.json.JSONArray
 import java.net.HttpURLConnection
 import java.net.URL
 import java.time.Instant
-import java.util.Locale
 
 data class GithubRelease(
     val tagName: String,
@@ -72,11 +71,14 @@ object GithubReleaseRepository {
                     )
                 )
             }
-        }.sortedWith { first, second ->
+        }.let(::sortReleases)
+    }
+
+    internal fun sortReleases(releases: List<GithubRelease>): List<GithubRelease> =
+        releases.sortedWith { first, second ->
             val byTime = second.publishedAt.compareTo(first.publishedAt)
             if (byTime != 0) byTime else compareVersionTags(second.tagName, first.tagName)
         }
-    }
 
     /**
      * Compares vMAJOR.MINOR.PATCH[-PRERELEASE][+BUILD].
