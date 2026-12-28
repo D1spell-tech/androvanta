@@ -1133,6 +1133,7 @@ private fun TuningScreen(
     onRestore: () -> Unit
 ) {
     var pendingMaintenance by remember { mutableStateOf<MaintenanceAction?>(null) }
+    var pendingToggle by remember { mutableStateOf<Pair<TuningToggle, Boolean>?>(null) }
 
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -1217,10 +1218,24 @@ private fun TuningScreen(
                         Text(stringResource(toggle.titleResource()), fontWeight = FontWeight.Medium)
                         Text(stringResource(toggle.descriptionResource()), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(onClick = { onSetToggle(toggle, true) }, enabled = !isBusy, modifier = Modifier.weight(1f)) {
+                            OutlinedButton(
+                                onClick = {
+                                    if (toggle.isRisky()) pendingToggle = toggle to true
+                                    else onSetToggle(toggle, true)
+                                },
+                                enabled = !isBusy,
+                                modifier = Modifier.weight(1f)
+                            ) {
                                 Text(stringResource(if (toggle == TuningToggle.WINDOW_BLURS) R.string.disable_blur else R.string.enable))
                             }
-                            OutlinedButton(onClick = { onSetToggle(toggle, false) }, enabled = !isBusy, modifier = Modifier.weight(1f)) {
+                            OutlinedButton(
+                                onClick = {
+                                    if (toggle.isRisky()) pendingToggle = toggle to false
+                                    else onSetToggle(toggle, false)
+                                },
+                                enabled = !isBusy,
+                                modifier = Modifier.weight(1f)
+                            ) {
                                 Text(stringResource(if (toggle == TuningToggle.WINDOW_BLURS) R.string.enable_blur else R.string.disable))
                             }
                         }
@@ -1321,6 +1336,23 @@ private fun TuningScreen(
         }
     }
 
+    pendingToggle?.let { (toggle, enabled) ->
+        AlertDialog(
+            onDismissRequest = { pendingToggle = null },
+            title = { Text(stringResource(R.string.confirm_risky_tweak_title)) },
+            text = { Text(stringResource(toggle.warningResource())) },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingToggle = null
+                    onSetToggle(toggle, enabled)
+                }) { Text(stringResource(R.string.confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingToggle = null }) { Text(stringResource(R.string.cancel)) }
+            }
+        )
+    }
+
     pendingMaintenance?.let { action ->
         AlertDialog(
             onDismissRequest = { pendingMaintenance = null },
@@ -1345,6 +1377,8 @@ private fun TuningToggle.titleResource(): Int = when (this) {
     TuningToggle.WIFI_SCAN_ALWAYS_ENABLED -> R.string.tweak_wifi_scan_title
     TuningToggle.BLE_SCAN_ALWAYS_ENABLED -> R.string.tweak_ble_scan_title
     TuningToggle.HIGH_CONTRAST_TEXT -> R.string.tweak_contrast_title
+    TuningToggle.DISABLE_HW_OVERLAYS -> R.string.tweak_hw_overlays_title
+    TuningToggle.ALWAYS_FINISH_ACTIVITIES -> R.string.tweak_always_finish_title
 }
 
 private fun TuningToggle.descriptionResource(): Int = when (this) {
@@ -1353,6 +1387,17 @@ private fun TuningToggle.descriptionResource(): Int = when (this) {
     TuningToggle.WIFI_SCAN_ALWAYS_ENABLED -> R.string.tweak_wifi_scan_description
     TuningToggle.BLE_SCAN_ALWAYS_ENABLED -> R.string.tweak_ble_scan_description
     TuningToggle.HIGH_CONTRAST_TEXT -> R.string.tweak_contrast_description
+    TuningToggle.DISABLE_HW_OVERLAYS -> R.string.tweak_hw_overlays_description
+    TuningToggle.ALWAYS_FINISH_ACTIVITIES -> R.string.tweak_always_finish_description
+}
+
+private fun TuningToggle.isRisky(): Boolean =
+    this == TuningToggle.DISABLE_HW_OVERLAYS || this == TuningToggle.ALWAYS_FINISH_ACTIVITIES
+
+private fun TuningToggle.warningResource(): Int = when (this) {
+    TuningToggle.DISABLE_HW_OVERLAYS -> R.string.confirm_hw_overlays
+    TuningToggle.ALWAYS_FINISH_ACTIVITIES -> R.string.confirm_always_finish_activities
+    else -> R.string.experimental_tweaks_note
 }
 
 private fun MaintenanceAction.titleResource(): Int = when (this) {
