@@ -895,19 +895,7 @@ private fun PackageDetailDialog(
 ) {
     var pendingAction by remember(app.packageName) { mutableStateOf<String?>(null) }
     var showActionConfirm by remember(app.packageName) { mutableStateOf(false) }
-    var loadedPermissions by remember(app.packageName) { mutableStateOf<List<PackagePermission>?>(null) }
-    var permissionLoadFailed by remember(app.packageName) { mutableStateOf(false) }
-    val context = LocalContext.current
 
-    LaunchedEffect(app.packageName) {
-        permissionLoadFailed = false
-        loadedPermissions = try {
-            onLoadPermissions(app.packageName)
-        } catch (_: Exception) {
-            permissionLoadFailed = true
-            emptyList()
-        }
-    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -1013,40 +1001,7 @@ private fun PackageDetailDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) { Text(stringResource(R.string.open_android_app_info)) }
 
-                HorizontalDivider()
-                Text(stringResource(R.string.package_permissions_title), fontWeight = FontWeight.SemiBold)
-                if (loadedPermissions == null) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                        Text(stringResource(R.string.loading_permissions), style = MaterialTheme.typography.bodySmall)
-                    }
-                } else if (permissionLoadFailed) {
-                    Text(stringResource(R.string.permissions_load_failed), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                } else if (loadedPermissions.isNullOrEmpty()) {
-                    Text(stringResource(R.string.no_declared_permissions), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                } else {
-                    loadedPermissions.orEmpty().forEach { permission ->
-                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text(permission.name, style = MaterialTheme.typography.labelSmall)
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    stringResource(if (permission.granted) R.string.permission_granted else R.string.permission_not_granted),
-                                    modifier = Modifier.weight(1f),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                if (permission.dangerous && privileged && app.classification != PackageClass.PROTECTED) {
-                                    TextButton(onClick = { onSetPermission(permission, !permission.granted) }) {
-                                        Text(stringResource(if (permission.granted) R.string.revoke_permission else R.string.grant_permission))
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                if (!privileged) {
-                    Text(stringResource(R.string.permission_actions_need_access), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+
             }
         },
         confirmButton = {
