@@ -1,6 +1,7 @@
 package com.d1spell.androvanta.ui
 
 import android.os.Build
+import android.graphics.Color as AndroidColor
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -9,6 +10,7 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 
 private val AndroVantaDark = darkColorScheme(
@@ -83,6 +85,7 @@ private val ColorfulLight = lightColorScheme(
 fun AndroVantaTheme(
     themeMode: ThemeMode,
     accentPalette: AccentPalette,
+    customPalette: CustomPaletteHex,
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
@@ -92,7 +95,36 @@ fun AndroVantaTheme(
         ThemeMode.DARK, ThemeMode.AMOLED -> true
     }
 
+    fun parseHex(value: String, fallback: Color): Color = runCatching {
+        Color(AndroidColor.parseColor(value))
+    }.getOrDefault(fallback)
+
+    val customPrimary = parseHex(customPalette.primary, Color(0xFF79E0CE))
+    val customSecondary = parseHex(customPalette.secondary, Color(0xFFB7A7FF))
+    val customTertiary = parseHex(customPalette.tertiary, Color(0xFFFFB68C))
+    val customBackground = parseHex(customPalette.background, Color(0xFF0B1014))
+    val customSurface = parseHex(customPalette.surface, Color(0xFF121A20))
+    fun onColor(color: Color) = if (color.luminance() > 0.5f) Color.Black else Color.White
+
     val baseScheme = when {
+        accentPalette == AccentPalette.CUSTOM -> {
+            val scheme = if (isDark) darkColorScheme() else lightColorScheme()
+            scheme.copy(
+                primary = customPrimary,
+                onPrimary = onColor(customPrimary),
+                secondary = customSecondary,
+                onSecondary = onColor(customSecondary),
+                tertiary = customTertiary,
+                onTertiary = onColor(customTertiary),
+                background = customBackground,
+                onBackground = onColor(customBackground),
+                surface = customSurface,
+                onSurface = onColor(customSurface),
+                surfaceVariant = customSurface,
+                onSurfaceVariant = onColor(customSurface).copy(alpha = 0.78f),
+                outline = onColor(customSurface).copy(alpha = 0.55f)
+            )
+        }
         accentPalette == AccentPalette.MATERIAL_YOU &&
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             if (isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
