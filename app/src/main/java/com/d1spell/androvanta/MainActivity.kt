@@ -40,6 +40,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material.icons.filled.Android
+import androidx.compose.material.icons.filled.ArrowForwardIos
+import com.d1spell.androvanta.core.SavedTuningState
+import com.d1spell.androvanta.core.RootProbeResult
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -727,13 +732,6 @@ private fun PackagesScreen(
                     }
                 )
             }
-            item {
-                FilterChip(
-                    selected = selectedCatalogue != UadListFilter.ALL,
-                    onClick = { catalogue = if (selectedCatalogue == UadListFilter.ALL) UadListFilter.OEM.name else UadListFilter.ALL.name },
-                    label = { Text(stringResource(R.string.filter_uad_catalogue)) }
-                )
-            }
             items(UadListFilter.entries.drop(1)) { item ->
                 FilterChip(
                     selected = selectedCatalogue == item,
@@ -1038,6 +1036,17 @@ private fun uadListLabel(code: String): String = when (code) {
     "m" -> "Misc"
     else -> "Unknown"
 }
+
+private fun supportedRefreshRates(context: Context): List<Int> = runCatching {
+    context.getSystemService(DisplayManager::class.java)
+        ?.getDisplay(Display.DEFAULT_DISPLAY)
+        ?.supportedModes
+        ?.map { it.refreshRate.toInt() }
+        ?.filter { it in 30..240 }
+        ?.distinct()
+        ?.sorted()
+        .orEmpty()
+}.getOrDefault(emptyList())
 
 private fun uadRemovalLabel(code: String): String = when (code) {
     "r" -> "Recommended"
