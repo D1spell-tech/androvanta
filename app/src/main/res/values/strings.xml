@@ -183,7 +183,7 @@
     <string name="enable">Enable</string>
     <string name="disable">Disable</string>
     <string name="tweak_window_blur_title">Window blur effect</string>
-    <string name="tweak_window_blur_description">Controls Android's global disable_window_blurs setting. It affects system window backgrounds where blur is supported, commonly the notification shade and dialogs; it does not blur every app window.</string>
+    <string name="tweak_window_blur_description">Controls Android\'s global disable_window_blurs setting. It affects system window backgrounds where blur is supported, commonly the notification shade and dialogs; it does not blur every app window.</string>
     <string name="tweak_mobile_data_title">Keep mobile data active with Wi-Fi</string>
     <string name="tweak_mobile_data_description">Controls mobile_data_always_on. Disabling may reduce background radio activity, but can make Wi-Fi-to-mobile handover slower.</string>
     <string name="tweak_wifi_scan_title">Wi-Fi scanning always available</string>
