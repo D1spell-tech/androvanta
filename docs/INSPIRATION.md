@@ -30,7 +30,7 @@ Ideas studied:
 - a transaction history with read-back verification and undo;
 - a searchable package inventory with filters.
 
-The Android shell transport now includes an adaptation of Prune's Shizuku UserService + remote-process fallback, root shell, AIDL shell service and access-state coordination. These files are marked in source and distributed under the compatible GPL-3.0 terms; see [DATA_SOURCES.md](DATA_SOURCES.md) and [licenses/PRUNE-GPL-3.0.txt](../licenses/PRUNE-GPL-3.0.txt).
+The Android shell transport now includes an adaptation of Prune's Shizuku UserService + remote-process fallback, root shell, AIDL shell service and access-state coordination. These adaptations remain attributed to the upstream project and are distributed under compatible GPL-3.0 terms. See [DATA_SOURCES.md](DATA_SOURCES.md) and [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
 
 ### D-bloater
 
@@ -47,8 +47,8 @@ The repository tree reviewed for this research did not contain a LICENSE file. T
 
 ## UAD-ng dataset
 
-The Android app bundles a compact offline copy of the official UAD-ng package list from revision [`3ad7609`](https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation/commit/3ad76093ac019a39a71a0bb36c34fcd348031762), retrieved from `resources/assets/uad_lists.json`. See [DATA_SOURCES.md](DATA_SOURCES.md) and [licenses/UAD-NG-GPL-3.0.txt](../licenses/UAD-NG-GPL-3.0.txt).
+The Android app bundles a compact offline copy of the official UAD-ng package list from revision [`3ad7609`](https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation/commit/3ad76093ac019a39a71a0bb36c34fcd348031762), retrieved from `resources/assets/uad_lists.json`. See [DATA_SOURCES.md](DATA_SOURCES.md) and [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
 
 ## Attribution policy
 
-Reused code and datasets must be identified in source and documentation, with original license texts preserved. D-bloater remains a source of high-level UI ideas only; no source code or assets from it are copied.
+Reused code and datasets must be identified in source and documentation, with upstream authorship retained. The repository has one canonical copy of the GPLv3 text at its root; identical duplicate copies are not presented as separate project licenses. D-bloater remains a source of high-level UI ideas only; no source code or assets from it are copied.

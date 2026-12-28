@@ -19,8 +19,16 @@ network. UAD-ng data is informational and is not an instruction to disable
 or uninstall any package on a particular device. AndroVanta's protected
 package guard and its package action logic remain independent.
 
-UAD-ng is distributed under GPL-3.0. Its license text is preserved at
-[`licenses/UAD-NG-GPL-3.0.txt`](../licenses/UAD-NG-GPL-3.0.txt).
+UAD-ng's source repository declares GPL-3.0. The root [`LICENSE`](../LICENSE)
+contains the standard GPLv3 terms used for this distribution. The upstream
+UAD-ng authors retain attribution for the original descriptions and catalogue
+data; this project does not claim ownership of that source material.
+
+The Russian translation overlay was authored by `D1spell-tech` in
+[`D1spell-tech/prune-debloater`](https://github.com/D1spell-tech/prune-debloater/commit/14acd859d8828c511d209609e44bc86d54feaeed)
+and later extended with 17 additional entries in AndroVanta. Copyright in
+the translation text is distinct from copyright in the original UAD-ng
+source descriptions.
 
 ## Prune shell transport adaptation
 
@@ -39,10 +47,11 @@ service. They were renamed and integrated with AndroVanta's package and
 tuning models. Prune's application UI and its package classification policy
 were not copied.
 
-The upstream license text is preserved at
-[`licenses/PRUNE-GPL-3.0.txt`](../licenses/PRUNE-GPL-3.0.txt). The adapted
-source files carry local attribution notices. AndroVanta's GPL-3.0-only
-distribution remains under the root [LICENSE](../LICENSE).
+The upstream project declares GPL-3.0. The full GPLv3 text is included once
+at the repository root in [`LICENSE`](../LICENSE). The adapted portions are
+attributed to the upstream repository; AndroVanta's changes remain part of
+this project's GPL-3.0-only distribution. See
+[`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) for file-level scope.
 
 ## Network use in the Android app
 

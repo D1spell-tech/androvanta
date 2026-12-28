@@ -1678,6 +1678,7 @@ private fun SettingsScreen(
     onAccentPaletteChanged: (AccentPalette) -> Unit,
     onCustomPaletteChanged: (com.d1spell.androvanta.ui.CustomPaletteHex) -> Unit
 ) {
+    val context = LocalContext.current
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
@@ -1730,6 +1731,14 @@ private fun SettingsScreen(
 
         HorizontalDivider()
         Text(stringResource(R.string.settings_footer), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(R.string.settings_legal_notice), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+        TextButton(onClick = {
+            runCatching {
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/D1spell-tech/androvanta/blob/main/LICENSE")))
+            }
+        }) {
+            Text(stringResource(R.string.open_license))
+        }
     }
 }
 
