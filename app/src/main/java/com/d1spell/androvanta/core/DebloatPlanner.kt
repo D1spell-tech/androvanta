@@ -114,8 +114,9 @@ object DebloatPlanner {
             }
             // A missing UAD entry is not equivalent to a Recommended entry.
             // Keep it manually selectable but never preselect it automatically.
-            val manualReviewOnly =
-                app.packageName in DebloatDeviceProfile.manualReviewPackages || uad == null || removalCode.isBlank()
+            val disableOnly = app.packageName in DebloatDeviceProfile.manualReviewPackages
+            val missingUadMetadata = uad == null || removalCode.isBlank()
+            val manualReviewOnly = disableOnly || missingUadMetadata
             if (level > preset.maxLevel) return@mapNotNull null
 
             val isGoogle = uad?.listCode?.trim()?.lowercase()?.let { it == "g" || it == "google" } == true
@@ -136,7 +137,8 @@ object DebloatPlanner {
                 googleExcluded -> DebloatCandidateReason.GOOGLE_EXCLUDED
                 requiredByInstalledApp -> DebloatCandidateReason.REQUIRED_BY_INSTALLED_APP
                 recentlyUsed -> DebloatCandidateReason.RECENTLY_USED
-                manualReviewOnly -> DebloatCandidateReason.DISABLE_ONLY
+                disableOnly -> DebloatCandidateReason.DISABLE_ONLY
+                missingUadMetadata -> DebloatCandidateReason.MANUAL_SELECTION
                 level == 2 && preset.preselectedMaxLevel < 2 && preset != DebloatPreset.CUSTOM ->
                     DebloatCandidateReason.ADVANCED_CLASS
                 preset == DebloatPreset.CUSTOM -> DebloatCandidateReason.MANUAL_SELECTION
