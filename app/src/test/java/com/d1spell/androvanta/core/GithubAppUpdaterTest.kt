@@ -2,6 +2,8 @@ package com.d1spell.androvanta.core
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.json.JSONArray
+import org.json.JSONObject
 import org.junit.Test
 
 class GithubAppUpdaterTest {
@@ -32,11 +34,17 @@ class GithubAppUpdaterTest {
 
     @Test
     fun refusesUpdateWhenRequiredChecksumAssetIsMissing() {
-        val json = releaseJson("v0.1.0+127").replace(
-            """,{"name":"AndroVanta.apk.sha256","browser_download_url":"https://github.com/D1spell-tech/androvanta/releases/download/v0.1.0+127/AndroVanta.apk.sha256","size":90}""",
-            ""
-        )
-        val status = GithubAppUpdater.parseLatestRelease(json, 126L)
+        val payload = JSONObject(releaseJson("v0.1.0+127"))
+        val apkOnly = JSONObject()
+            .put("name", "AndroVanta.apk")
+            .put(
+                "browser_download_url",
+                "https://github.com/D1spell-tech/androvanta/releases/download/v0.1.0+127/AndroVanta.apk"
+            )
+            .put("size", 1_234_567)
+        payload.put("assets", JSONArray().put(apkOnly))
+
+        val status = GithubAppUpdater.parseLatestRelease(payload.toString(), 126L)
         assertTrue(status is GithubAppUpdateStatus.Failed)
     }
 
