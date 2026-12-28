@@ -230,4 +230,6 @@
     <string name="retry">Повторить</string>
     <string name="disable_blur">Отключить размытие</string>
     <string name="enable_blur">Включить размытие</string>
+    <string name="loading_permissions">Загрузка разрешений приложения…</string>
+    <string name="permissions_load_failed">Не удалось прочитать разрешения приложения.</string>
 </resources>
