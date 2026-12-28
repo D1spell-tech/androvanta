@@ -1245,7 +1245,7 @@ private fun TuningScreen(
                             listOf("1.0" to R.string.animation_scale_1x, "0.5" to R.string.animation_scale_half, "0.0" to R.string.animation_scale_off).forEach { (value, label) ->
                                 OutlinedButton(onClick = {
                                     listOf("window_animation_scale", "transition_animation_scale", "animator_duration_scale").forEach { key ->
-                                        stage(key, value, stringResource(R.string.tweak_animations_title), stringResource(R.string.tweak_animations_description))
+                                        stage(key, value, context.getString(R.string.tweak_animations_title), context.getString(R.string.tweak_animations_description))
                                     }
                                 }, enabled = !isBusy, modifier = Modifier.weight(1f)) { Text(stringResource(label)) }
                             }
@@ -1257,8 +1257,8 @@ private fun TuningScreen(
                         Text(context.getString(R.string.tweak_battery_saver_title), fontWeight = FontWeight.SemiBold)
                         Text(context.getString(R.string.tweak_battery_saver_description), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(onClick = { stage("battery_saver", "1", stringResource(R.string.tweak_battery_saver_title), stringResource(R.string.tweak_battery_saver_description)) }, enabled = !isBusy, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.enable_battery_saver)) }
-                            OutlinedButton(onClick = { stage("battery_saver", "0", stringResource(R.string.tweak_battery_saver_title), stringResource(R.string.tweak_battery_saver_description)) }, enabled = !isBusy, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.disable_battery_saver)) }
+                            OutlinedButton(onClick = { stage("battery_saver", "1", context.getString(R.string.tweak_battery_saver_title), context.getString(R.string.tweak_battery_saver_description)) }, enabled = !isBusy, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.enable_battery_saver)) }
+                            OutlinedButton(onClick = { stage("battery_saver", "0", context.getString(R.string.tweak_battery_saver_title), context.getString(R.string.tweak_battery_saver_description)) }, enabled = !isBusy, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.disable_battery_saver)) }
                         }
                     }
                 }
@@ -1280,7 +1280,7 @@ private fun TuningScreen(
                                 refreshRates.forEach { rate ->
                                     FilterChip(selected = false, onClick = {
                                         listOf("system:peak_refresh_rate", "system:min_refresh_rate").forEach { key ->
-                                            stage(key, rate.toString(), stringResource(R.string.refresh_rate_title), stringResource(R.string.refresh_rate_description))
+                                            stage(key, rate.toString(), context.getString(R.string.refresh_rate_title), context.getString(R.string.refresh_rate_description))
                                         }
                                     }, enabled = !isBusy, label = { Text("$rate Hz") })
                                 }
