@@ -1,6 +1,6 @@
 # Inspiration and prior art
 
-AndroVanta is an independent project. The repositories below informed the feature research and product direction. Their code, data and design assets are not copied into AndroVanta by this document.
+AndroVanta is an independently developed project, with explicitly attributed adaptations and bundled data documented below. The repositories informed feature research; where code or data is reused, the source, revision and license are recorded rather than described as inspiration alone.
 
 ## Projects studied
 
@@ -16,7 +16,7 @@ Ideas studied:
 - per-boot journaling and explicit restore;
 - deterministic execution instead of unconstrained shell commands.
 
-The upstream repository declares GPL-3.0. Any future direct code reuse must retain the required notices and be reviewed for license compatibility with AndroVanta's GPL-3.0-only licensing.
+The Android shell transport now includes an adaptation of Prune's Shizuku UserService + remote-process fallback, root shell, AIDL shell service and access-state coordination. These files are marked in source and distributed under the compatible GPL-3.0 terms; see [DATA_SOURCES.md](DATA_SOURCES.md) and [licenses/PRUNE-GPL-3.0.txt](../licenses/PRUNE-GPL-3.0.txt).
 
 ### Prune
 
@@ -45,6 +45,10 @@ Ideas studied:
 
 The repository tree reviewed for this research did not contain a LICENSE file. Therefore AndroVanta does not copy its source code, JavaScript, CSS, screenshots or other assets. Only high-level functional ideas are used as product research; request permission and review licensing before any direct reuse.
 
+## UAD-ng dataset
+
+The Android app bundles a compact offline copy of the official UAD-ng package list from revision [`3ad7609`](https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation/commit/3ad76093ac019a39a71a0bb36c34fcd348031762), retrieved from `resources/assets/uad_lists.json`. See [DATA_SOURCES.md](DATA_SOURCES.md) and [licenses/UAD-NG-GPL-3.0.txt](../licenses/UAD-NG-GPL-3.0.txt).
+
 ## Attribution policy
 
-Future reused code or datasets must be credited in the relevant source file and in this document, with the original license and copyright notices preserved. Similar functionality or visual inspiration alone is not represented as a code contribution from the upstream projects.
+Reused code and datasets must be identified in source and documentation, with original license texts preserved. D-bloater remains a source of high-level UI ideas only; no source code or assets from it are copied.
