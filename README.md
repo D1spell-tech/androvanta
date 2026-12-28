@@ -83,7 +83,7 @@ Build and release instructions are in [docs/RELEASING.md](docs/RELEASING.md). Ev
 
 | Environment | Entry point | Access |
 |---|---|---|
-| Android app | AndroVanta APK | Read-only package inventory plus root-gated reversible animation and Battery Saver settings |
+| Android app | AndroVanta APK | Root / Shizuku package actions, package details and UAD-ng reference data, reversible settings, release history |
 | Android / Termux | optimize.sh / androvanta | Shizuku (rish) or root |
 | Linux / macOS | optimize.sh | ADB |
 | Windows | windows/androvanta.cmd / windows/optimize.cmd | ADB |
