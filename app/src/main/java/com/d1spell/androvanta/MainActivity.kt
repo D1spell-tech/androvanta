@@ -1041,27 +1041,29 @@ private fun uadRemovalLabel(code: String): String = when (code) {
 @Composable
 private fun TuningScreen(
     modifier: Modifier = Modifier,
-    state: SavedTuningState,
+    state: com.d1spell.androvanta.core.SavedTuningState,
     result: TuningOperationResult?,
+    maintenanceResult: ShellResult?,
     isBusy: Boolean,
+    accessDescription: String,
+    refreshRates: List<Int>,
     onApplyProfile: (TuningProfile) -> Unit,
     onSetAnimationScale: (String) -> Unit,
     onSetBatterySaver: (Boolean) -> Unit,
+    onSetToggle: (TuningToggle, Boolean) -> Unit,
+    onSetRefreshRate: (Int?) -> Unit,
+    onRunMaintenance: (MaintenanceAction) -> Unit,
     onRestore: () -> Unit
 ) {
+    var pendingMaintenance by remember { mutableStateOf<MaintenanceAction?>(null) }
+
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text(
-            stringResource(R.string.tuning_profiles),
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.SemiBold
-        )
-        Text(
-            stringResource(R.string.tuning_intro),
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        Text(stringResource(R.string.tuning_profiles), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.tuning_intro), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        AssistChip(onClick = {}, enabled = false, label = { Text(accessDescription) })
 
         if (state.activeProfile != null) {
             AssistChip(
@@ -1080,34 +1082,15 @@ private fun TuningScreen(
 
         TuningProfile.entries.forEach { profile ->
             Card(modifier = Modifier.fillMaxWidth()) {
-                Column(
-                    Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            stringResource(profile.titleResource()),
-                            modifier = Modifier.weight(1f),
-                            fontWeight = FontWeight.SemiBold
-                        )
+                        Text(stringResource(profile.titleResource()), modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
                         if (state.activeProfile == profile.preferenceValue) {
-                            AssistChip(
-                                onClick = {},
-                                enabled = false,
-                                label = { Text(stringResource(R.string.profile_active)) }
-                            )
+                            AssistChip(onClick = {}, enabled = false, label = { Text(stringResource(R.string.profile_active)) })
                         }
                     }
-                    Text(
-                        stringResource(profile.descriptionResource()),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                    Button(
-                        onClick = { onApplyProfile(profile) },
-                        enabled = !isBusy,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
+                    Text(stringResource(profile.descriptionResource()), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                    Button(onClick = { onApplyProfile(profile) }, enabled = !isBusy, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.apply_profile))
                     }
                 }
@@ -1116,101 +1099,120 @@ private fun TuningScreen(
 
         SectionHeader(R.string.individual_tweaks)
         Card(modifier = Modifier.fillMaxWidth()) {
-            Column(
-                Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    stringResource(R.string.tweak_animations_title),
-                    fontWeight = FontWeight.SemiBold
-                )
-                Text(
-                    stringResource(R.string.tweak_animations_description),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall
-                )
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.tweak_animations_title), fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.tweak_animations_description), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(
-                        onClick = { onSetAnimationScale("1.0") },
-                        enabled = !isBusy,
-                        modifier = Modifier.weight(1f)
-                    ) { Text(stringResource(R.string.animation_scale_1x)) }
-                    Button(
-                        onClick = { onSetAnimationScale("0.5") },
-                        enabled = !isBusy,
-                        modifier = Modifier.weight(1f)
-                    ) { Text(stringResource(R.string.animation_scale_half)) }
-                    Button(
-                        onClick = { onSetAnimationScale("0.0") },
-                        enabled = !isBusy,
-                        modifier = Modifier.weight(1f)
-                    ) { Text(stringResource(R.string.animation_scale_off)) }
+                    Button(onClick = { onSetAnimationScale("1.0") }, enabled = !isBusy, modifier = Modifier.weight(1f)) {
+                        Text(stringResource(R.string.animation_scale_1x))
+                    }
+                    Button(onClick = { onSetAnimationScale("0.5") }, enabled = !isBusy, modifier = Modifier.weight(1f)) {
+                        Text(stringResource(R.string.animation_scale_half))
+                    }
+                    Button(onClick = { onSetAnimationScale("0.0") }, enabled = !isBusy, modifier = Modifier.weight(1f)) {
+                        Text(stringResource(R.string.animation_scale_off))
+                    }
                 }
             }
         }
 
         Card(modifier = Modifier.fillMaxWidth()) {
-            Column(
-                Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    stringResource(R.string.tweak_battery_saver_title),
-                    fontWeight = FontWeight.SemiBold
-                )
-                Text(
-                    stringResource(R.string.tweak_battery_saver_description),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall
-                )
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.tweak_battery_saver_title), fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.tweak_battery_saver_description), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(
-                        onClick = { onSetBatterySaver(true) },
-                        enabled = !isBusy,
-                        modifier = Modifier.weight(1f)
-                    ) { Text(stringResource(R.string.enable_battery_saver)) }
-                    Button(
-                        onClick = { onSetBatterySaver(false) },
-                        enabled = !isBusy,
-                        modifier = Modifier.weight(1f)
-                    ) { Text(stringResource(R.string.disable_battery_saver)) }
+                    Button(onClick = { onSetBatterySaver(true) }, enabled = !isBusy, modifier = Modifier.weight(1f)) {
+                        Text(stringResource(R.string.enable_battery_saver))
+                    }
+                    Button(onClick = { onSetBatterySaver(false) }, enabled = !isBusy, modifier = Modifier.weight(1f)) {
+                        Text(stringResource(R.string.disable_battery_saver))
+                    }
                 }
             }
         }
 
-        Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    stringResource(R.string.restore_original_settings),
-                    fontWeight = FontWeight.SemiBold
-                )
-                Text(
-                    stringResource(R.string.restore_original_description),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Button(
-                    onClick = onRestore,
-                    enabled = state.canRestore && !isBusy,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(stringResource(R.string.experimental_tweaks), fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.experimental_tweaks_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TuningToggle.entries.forEach { toggle ->
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(stringResource(toggle.titleResource()), fontWeight = FontWeight.Medium)
+                        Text(stringResource(toggle.descriptionResource()), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(onClick = { onSetToggle(toggle, true) }, enabled = !isBusy, modifier = Modifier.weight(1f)) {
+                                Text(stringResource(R.string.enable))
+                            }
+                            OutlinedButton(onClick = { onSetToggle(toggle, false) }, enabled = !isBusy, modifier = Modifier.weight(1f)) {
+                                Text(stringResource(R.string.disable))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.refresh_rate_title), fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.refresh_rate_description), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                OutlinedButton(onClick = { onSetRefreshRate(null) }, enabled = !isBusy, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.refresh_rate_system_default))
+                }
+                if (refreshRates.isEmpty()) {
+                    Text(stringResource(R.string.refresh_rate_unavailable), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        refreshRates.forEach { rate ->
+                            FilterChip(
+                                selected = false,
+                                onClick = { onSetRefreshRate(rate) },
+                                enabled = !isBusy,
+                                label = { Text("$rate Hz") }
+                            )
+                        }
+                    }
+                }
+                Text(stringResource(R.string.refresh_rate_warning), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.maintenance_title), fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.maintenance_description), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                MaintenanceAction.entries.forEach { action ->
+                    OutlinedButton(
+                        onClick = { pendingMaintenance = action },
+                        enabled = !isBusy,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(stringResource(action.titleResource()))
+                    }
+                }
+                Text(stringResource(R.string.maintenance_restore_note), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                maintenanceResult?.let { output ->
+                    Text(
+                        output.output.ifBlank { "Exit code: ${output.exitCode}" },
+                        color = if (output.succeeded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
+        }
+
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.restore_original_settings), fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.restore_original_description), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Button(onClick = onRestore, enabled = state.canRestore && !isBusy, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.restore_original))
                 }
             }
         }
 
         if (isBusy) {
-            Row(
-                Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
-            ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                 CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                 Spacer(Modifier.size(8.dp))
                 Text(stringResource(R.string.tuning_in_progress))
@@ -1230,29 +1232,62 @@ private fun TuningScreen(
                 TuningResultCode.STORAGE_FAILED -> R.string.tuning_result_storage_failed
             }
             val resultText = stringResource(resultResource)
-            val resultMessage = result.detail
-                ?.takeIf { it.isNotBlank() }
-                ?.let { "$resultText\n$it" }
-                ?: resultText
             Text(
-                resultMessage,
-                color = if (result.succeeded) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.error,
+                result.detail?.takeIf(String::isNotBlank)?.let { "$resultText\n$it" } ?: resultText,
+                color = if (result.succeeded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodySmall
             )
         }
 
-        Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(
-                stringResource(R.string.tuning_safety_note),
-                Modifier.padding(16.dp),
-                style = MaterialTheme.typography.bodySmall
-            )
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant), modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.tuning_safety_note), Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall)
         }
     }
+
+    pendingMaintenance?.let { action ->
+        AlertDialog(
+            onDismissRequest = { pendingMaintenance = null },
+            title = { Text(stringResource(R.string.confirm_maintenance_title)) },
+            text = { Text(stringResource(action.warningResource())) },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingMaintenance = null
+                    onRunMaintenance(action)
+                }) { Text(stringResource(R.string.run_now)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingMaintenance = null }) { Text(stringResource(R.string.cancel)) }
+            }
+        )
+    }
+}
+
+private fun TuningToggle.titleResource(): Int = when (this) {
+    TuningToggle.WINDOW_BLURS -> R.string.tweak_window_blur_title
+    TuningToggle.MOBILE_DATA_ALWAYS_ON -> R.string.tweak_mobile_data_title
+    TuningToggle.WIFI_SCAN_ALWAYS_ENABLED -> R.string.tweak_wifi_scan_title
+    TuningToggle.BLE_SCAN_ALWAYS_ENABLED -> R.string.tweak_ble_scan_title
+    TuningToggle.HIGH_CONTRAST_TEXT -> R.string.tweak_contrast_title
+}
+
+private fun TuningToggle.descriptionResource(): Int = when (this) {
+    TuningToggle.WINDOW_BLURS -> R.string.tweak_window_blur_description
+    TuningToggle.MOBILE_DATA_ALWAYS_ON -> R.string.tweak_mobile_data_description
+    TuningToggle.WIFI_SCAN_ALWAYS_ENABLED -> R.string.tweak_wifi_scan_description
+    TuningToggle.BLE_SCAN_ALWAYS_ENABLED -> R.string.tweak_ble_scan_description
+    TuningToggle.HIGH_CONTRAST_TEXT -> R.string.tweak_contrast_description
+}
+
+private fun MaintenanceAction.titleResource(): Int = when (this) {
+    MaintenanceAction.TRIM_CACHES -> R.string.maintenance_trim_caches
+    MaintenanceAction.STORAGE_IDLE_MAINTENANCE -> R.string.maintenance_storage
+    MaintenanceAction.BACKGROUND_DEXOPT -> R.string.maintenance_dexopt
+}
+
+private fun MaintenanceAction.warningResource(): Int = when (this) {
+    MaintenanceAction.TRIM_CACHES -> R.string.confirm_trim_caches
+    MaintenanceAction.STORAGE_IDLE_MAINTENANCE -> R.string.confirm_storage_maintenance
+    MaintenanceAction.BACKGROUND_DEXOPT -> R.string.confirm_dexopt
 }
 
 private fun TuningProfile.titleResource(): Int = when (this) {
