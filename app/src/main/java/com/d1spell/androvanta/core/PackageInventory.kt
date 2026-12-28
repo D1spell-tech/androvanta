@@ -65,7 +65,7 @@ class PackageInventory(context: Context) {
             val granted = index < flags.size &&
                 (flags[index] and PackageInfo.REQUESTED_PERMISSION_GRANTED) != 0
             val dangerous = runCatching {
-                pm.getPermissionInfo(permission, 0)
+                val permissionInfo = pm.getPermissionInfo(permission, 0)
                 (permissionInfo.protectionLevel and PermissionInfo.PROTECTION_MASK_BASE) ==
                     PermissionInfo.PROTECTION_DANGEROUS
             }.getOrDefault(false)
