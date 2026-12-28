@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <!-- Full package inventory is core to local package management; it is processed on-device only. -->
     <uses-permission
         android:name="android.permission.QUERY_ALL_PACKAGES"
