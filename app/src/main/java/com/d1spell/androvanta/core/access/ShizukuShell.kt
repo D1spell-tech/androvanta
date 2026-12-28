@@ -74,7 +74,7 @@ class ShizukuShell(private val packageName: String) : PrivilegedShell {
                 suspendCancellableCoroutine { continuation ->
                     val conn = object : ServiceConnection {
                         override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
-                            val connected = binder?.takeIf(IBinder::pingBinder)?.let(IShellService.Stub::asInterface)
+                            val connected = binder?.takeIf { it.pingBinder() }?.let { IShellService.Stub.asInterface(it) }
                             service = connected
                             if (connected != null) {
                                 uid = runCatching { connected.uid() }.getOrDefault(2000)
