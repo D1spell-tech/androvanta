@@ -220,4 +220,12 @@
     <string name="hex_surface">Цвет поверхности HEX</string>
     <string name="hex_invalid">Для каждого поля используй формат #RRGGBB.</string>
     <string name="apply_custom_palette">Применить палитру</string>
+    <string name="release_history_title">История релизов</string>
+    <string name="release_history_description">Опубликованные стабильные версии AndroVanta из GitHub. Сначала идут последние по времени публикации; при совпадении времени учитывается версия и числовой номер сборки.</string>
+    <string name="release_history_count">Стабильных релизов: %1$d</string>
+    <string name="refresh_releases">Обновить</string>
+    <string name="release_history_load_failed">Не удалось загрузить релизы</string>
+    <string name="release_history_empty">Опубликованные стабильные релизы не найдены.</string>
+    <string name="open_release_page">Открыть страницу релиза ↗</string>
+    <string name="retry">Повторить</string>
 </resources>
