@@ -32,6 +32,28 @@ Gradle does not split the APK by ABI. CI extracts the ABI directory names from t
 
 Each GitHub Release contains one APK asset named `AndroVanta.apk`, not separate APK downloads for different CPU architectures. This does not replace testing on physical devices; device and OEM compatibility still need to be validated.
 
+## In-app update contract
+
+The Android app checks the GitHub `/releases/latest` endpoint when it starts.
+The release tag must retain the `+BUILD_NUMBER` suffix because that number is
+compared with the installed Android `versionCode`.
+
+Each stable release must publish these exact assets:
+
+- `AndroVanta.apk` — the signed universal APK.
+- `AndroVanta.apk.sha256` — a SHA-256 checksum generated from that APK.
+
+The in-app updater downloads both assets only after the user selects
+**Download update**. It verifies the checksum, application ID and APK
+`versionCode` before opening Android's package installer. Android verifies
+the signing certificate against the installed app and asks the user to
+confirm the update. The app does not silently install APKs. On Android 8.0
+and later, the user may need to allow AndroVanta to install apps from this
+source in Android settings.
+
+Do not rename the release assets or remove the numeric build suffix without
+updating `GithubAppUpdater.kt` and its unit tests.
+
 ## One-time release signing setup
 
 A persistent signing key is required so that future APKs can update an existing installation with the same application ID. Create the key once and preserve it securely. Do not generate a new keystore for each release.
