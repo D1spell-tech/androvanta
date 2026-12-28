@@ -244,4 +244,8 @@
     <string name="package_recommendation">UAD-ng recommendation: %1$s</string>
     <string name="package_cleanup_level">Cleanup level: %1$s</string>
     <string name="package_risk">Removal risk: %1$s</string>
+    <string name="edit_custom_palette">Edit palette</string>
+    <string name="hex_selected_field">Selected colour: %1$s</string>
+    <string name="hex_value">HEX value</string>
+    <string name="set_selected_color">Set colour</string>
 </resources>

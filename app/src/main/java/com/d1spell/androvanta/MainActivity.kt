@@ -1694,42 +1694,112 @@ private fun CustomPaletteEditor(
     palette: com.d1spell.androvanta.ui.CustomPaletteHex,
     onApply: (com.d1spell.androvanta.ui.CustomPaletteHex) -> Unit
 ) {
-    var primary by remember(palette) { mutableStateOf(palette.primary) }
-    var secondary by remember(palette) { mutableStateOf(palette.secondary) }
-    var tertiary by remember(palette) { mutableStateOf(palette.tertiary) }
-    var background by remember(palette) { mutableStateOf(palette.background) }
-    var surface by remember(palette) { mutableStateOf(palette.surface) }
-    var invalid by remember { mutableStateOf(false) }
-
+    var showEditor by remember { mutableStateOf(false) }
+    var selectedField by remember { mutableStateOf("primary") }
+    var draft by remember(palette) { mutableStateOf(palette) }
+    fun valueFor(field: String, value: com.d1spell.androvanta.ui.CustomPaletteHex): String = when (field) {
+        "primary" -> value.primary
+        "secondary" -> value.secondary
+        "tertiary" -> value.tertiary
+        "background" -> value.background
+        else -> value.surface
+    }
+    var hex by remember(selectedField, draft) { mutableStateOf(valueFor(selectedField, draft)) }
+    val fields = listOf(
+        "primary" to R.string.hex_primary,
+        "secondary" to R.string.hex_secondary,
+        "tertiary" to R.string.hex_tertiary,
+        "background" to R.string.hex_background,
+        "surface" to R.string.hex_surface
+    )
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.custom_palette_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         Text(stringResource(R.string.custom_palette_description), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        OutlinedTextField(primary, { primary = it; invalid = false }, label = { Text(stringResource(R.string.hex_primary)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(secondary, { secondary = it; invalid = false }, label = { Text(stringResource(R.string.hex_secondary)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(tertiary, { tertiary = it; invalid = false }, label = { Text(stringResource(R.string.hex_tertiary)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(background, { background = it; invalid = false }, label = { Text(stringResource(R.string.hex_background)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(surface, { surface = it; invalid = false }, label = { Text(stringResource(R.string.hex_surface)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        if (invalid) {
-            Text(stringResource(R.string.hex_invalid), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        OutlinedButton(onClick = { showEditor = true }, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.edit_custom_palette))
         }
-        Button(
-            onClick = {
-                val value = com.d1spell.androvanta.ui.CustomPaletteHex(
-                    primary = primary.trim(),
-                    secondary = secondary.trim(),
-                    tertiary = tertiary.trim(),
-                    background = background.trim(),
-                    surface = surface.trim()
-                )
-                if (value.isValid()) {
-                    invalid = false
-                    onApply(value)
-                } else {
-                    invalid = true
+    }
+    if (showEditor) {
+        AlertDialog(
+            onDismissRequest = { showEditor = false },
+            title = { Text(stringResource(R.string.custom_palette_title)) },
+            text = {
+                Column(
+                    Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    fields.forEach { (field, label) ->
+                        val colorHex = valueFor(field, draft)
+                        val swatch = runCatching {
+                            androidx.compose.ui.graphics.Color(android.graphics.Color.parseColor(colorHex))
+                        }.getOrDefault(MaterialTheme.colorScheme.surfaceVariant)
+                        Card(
+                            onClick = { selectedField = field; hex = colorHex },
+                            colors = CardDefaults.cardColors(
+                                containerColor = if (selectedField == field) MaterialTheme.colorScheme.secondaryContainer
+                                    else MaterialTheme.colorScheme.surfaceVariant
+                            ),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                Modifier.padding(10.dp).fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Surface(Modifier.size(34.dp), color = swatch, shape = MaterialTheme.shapes.small) {}
+                                Column(Modifier.weight(1f)) {
+                                    Text(stringResource(label), style = MaterialTheme.typography.labelMedium)
+                                    Text(colorHex.uppercase(), style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
+                        }
+                    }
+                    HorizontalDivider()
+                    Text(stringResource(R.string.hex_selected_field, stringResource(fields.first { it.first == selectedField }.second)),
+                        style = MaterialTheme.typography.labelMedium)
+                    OutlinedTextField(
+                        value = hex,
+                        onValueChange = { hex = it },
+                        label = { Text(stringResource(R.string.hex_value)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    val valid = hex.matches(Regex("^#[0-9A-Fa-f]{6}$"))
+                    if (valid) {
+                        val preview = androidx.compose.ui.graphics.Color(android.graphics.Color.parseColor(hex))
+                        Surface(Modifier.fillMaxWidth().heightIn(min = 44.dp), color = preview, shape = MaterialTheme.shapes.medium) {
+                            Text(hex.uppercase(), Modifier.padding(12.dp), color = MaterialTheme.colorScheme.onSurface)
+                        }
+                    } else {
+                        Text(stringResource(R.string.hex_invalid), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    }
+                    Button(
+                        onClick = {
+                            draft = when (selectedField) {
+                                "primary" -> draft.copy(primary = hex.uppercase())
+                                "secondary" -> draft.copy(secondary = hex.uppercase())
+                                "tertiary" -> draft.copy(tertiary = hex.uppercase())
+                                "background" -> draft.copy(background = hex.uppercase())
+                                else -> draft.copy(surface = hex.uppercase())
+                            }
+                        },
+                        enabled = valid,
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text(stringResource(R.string.set_selected_color)) }
                 }
             },
-            modifier = Modifier.fillMaxWidth()
-        ) { Text(stringResource(R.string.apply_custom_palette)) }
+            confirmButton = {
+                TextButton(onClick = {
+                    if (draft.isValid()) {
+                        onApply(draft)
+                        showEditor = false
+                    }
+                }) { Text(stringResource(R.string.apply_custom_palette)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showEditor = false }) { Text(stringResource(R.string.cancel)) }
+            }
+        )
     }
 }
 

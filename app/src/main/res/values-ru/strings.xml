@@ -246,4 +246,8 @@
     <string name="package_recommendation">Рекомендация UAD-ng: %1$s</string>
     <string name="package_cleanup_level">Уровень очистки: %1$s</string>
     <string name="package_risk">Риск удаления: %1$s</string>
+    <string name="edit_custom_palette">Изменить палитру</string>
+    <string name="hex_selected_field">Выбранный цвет: %1$s</string>
+    <string name="hex_value">Значение HEX</string>
+    <string name="set_selected_color">Задать цвет</string>
 </resources>
