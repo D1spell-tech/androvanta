@@ -36,8 +36,10 @@ object PackageClassification {
         "com.xiaomi.finddevice"
     )
 
+    fun isProtected(packageName: String): Boolean = packageName in protectedPackages
+
     fun classify(packageName: String, isSystem: Boolean): PackageClass = when {
-        packageName in protectedPackages -> PackageClass.PROTECTED
+        isProtected(packageName) -> PackageClass.PROTECTED
         isSystem -> PackageClass.SYSTEM
         else -> PackageClass.USER
     }
