@@ -137,7 +137,7 @@ fun AndroVantaTheme(
         }
     }
 
-    val colorScheme = if (themeMode == ThemeMode.AMOLED) {
+    val colorScheme = if (themeMode == ThemeMode.AMOLED && accentPalette != AccentPalette.CUSTOM) {
         baseScheme.copy(
             background = Color.Black,
             surface = Color.Black,
