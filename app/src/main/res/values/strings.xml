@@ -228,4 +228,6 @@
     <string name="retry">Retry</string>
     <string name="disable_blur">Disable blur</string>
     <string name="enable_blur">Enable blur</string>
+    <string name="loading_permissions">Loading app permissions…</string>
+    <string name="permissions_load_failed">The app's permissions could not be read.</string>
 </resources>
