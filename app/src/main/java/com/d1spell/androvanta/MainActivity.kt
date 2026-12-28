@@ -139,14 +139,23 @@ class MainActivity : ComponentActivity() {
         setContent {
             var themeMode by remember { mutableStateOf(AppPreferences.themeMode(this@MainActivity)) }
             var accentPalette by remember { mutableStateOf(AppPreferences.accentPalette(this@MainActivity)) }
+            var customPalette by remember { mutableStateOf(AppPreferences.customPalette(this@MainActivity)) }
 
             AndroVantaTheme(
                 themeMode = themeMode,
-                accentPalette = accentPalette
+                accentPalette = accentPalette,
+                customPalette = customPalette
             ) {
                 AndroVantaApp(
                     themeMode = themeMode,
                     accentPalette = accentPalette,
+                    customPalette = customPalette,
+                    onCustomPaletteChanged = { selected ->
+                        if (AppPreferences.setCustomPalette(this@MainActivity, selected)) {
+                            customPalette = selected
+                            accentPalette = AccentPalette.CUSTOM
+                        }
+                    },
                     onThemeModeChanged = { selected ->
                         themeMode = selected
                         AppPreferences.setThemeMode(this@MainActivity, selected)
@@ -1378,114 +1387,108 @@ private fun SettingsScreen(
     language: AppLanguage,
     themeMode: ThemeMode,
     accentPalette: AccentPalette,
+    customPalette: com.d1spell.androvanta.ui.CustomPaletteHex,
     onLanguageChanged: (AppLanguage) -> Unit,
     onThemeModeChanged: (ThemeMode) -> Unit,
-    onAccentPaletteChanged: (AccentPalette) -> Unit
+    onAccentPaletteChanged: (AccentPalette) -> Unit,
+    onCustomPaletteChanged: (com.d1spell.androvanta.ui.CustomPaletteHex) -> Unit
 ) {
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
-                stringResource(R.string.settings_title),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.SemiBold
-            )
-            Text(
-                stringResource(R.string.settings_intro),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium
-            )
+            Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.settings_intro), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
         }
 
         SettingsSection(
             title = stringResource(R.string.language_title),
             description = stringResource(R.string.language_description)
         ) {
-            SettingsChoice(
-                label = stringResource(R.string.language_system),
-                selected = language == AppLanguage.SYSTEM,
-                onClick = { onLanguageChanged(AppLanguage.SYSTEM) }
-            )
-            SettingsChoice(
-                label = stringResource(R.string.language_english),
-                selected = language == AppLanguage.ENGLISH,
-                onClick = { onLanguageChanged(AppLanguage.ENGLISH) }
-            )
-            SettingsChoice(
-                label = stringResource(R.string.language_russian),
-                selected = language == AppLanguage.RUSSIAN,
-                onClick = { onLanguageChanged(AppLanguage.RUSSIAN) }
-            )
+            SettingsChoice(stringResource(R.string.language_system), language == AppLanguage.SYSTEM) { onLanguageChanged(AppLanguage.SYSTEM) }
+            SettingsChoice(stringResource(R.string.language_english), language == AppLanguage.ENGLISH) { onLanguageChanged(AppLanguage.ENGLISH) }
+            SettingsChoice(stringResource(R.string.language_russian), language == AppLanguage.RUSSIAN) { onLanguageChanged(AppLanguage.RUSSIAN) }
         }
-        Text(
-            stringResource(R.string.language_restart_note),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.labelSmall
-        )
+        Text(stringResource(R.string.language_restart_note), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
 
         SettingsSection(
             title = stringResource(R.string.theme_title),
             description = stringResource(R.string.theme_description)
         ) {
-            SettingsChoice(
-                label = stringResource(R.string.theme_system),
-                selected = themeMode == ThemeMode.SYSTEM,
-                onClick = { onThemeModeChanged(ThemeMode.SYSTEM) }
-            )
-            SettingsChoice(
-                label = stringResource(R.string.theme_light),
-                selected = themeMode == ThemeMode.LIGHT,
-                onClick = { onThemeModeChanged(ThemeMode.LIGHT) }
-            )
-            SettingsChoice(
-                label = stringResource(R.string.theme_dark),
-                selected = themeMode == ThemeMode.DARK,
-                onClick = { onThemeModeChanged(ThemeMode.DARK) }
-            )
-            SettingsChoice(
-                label = stringResource(R.string.theme_amoled),
-                selected = themeMode == ThemeMode.AMOLED,
-                onClick = { onThemeModeChanged(ThemeMode.AMOLED) }
-            )
+            SettingsChoice(stringResource(R.string.theme_system), themeMode == ThemeMode.SYSTEM) { onThemeModeChanged(ThemeMode.SYSTEM) }
+            SettingsChoice(stringResource(R.string.theme_light), themeMode == ThemeMode.LIGHT) { onThemeModeChanged(ThemeMode.LIGHT) }
+            SettingsChoice(stringResource(R.string.theme_dark), themeMode == ThemeMode.DARK) { onThemeModeChanged(ThemeMode.DARK) }
+            SettingsChoice(stringResource(R.string.theme_amoled), themeMode == ThemeMode.AMOLED) { onThemeModeChanged(ThemeMode.AMOLED) }
         }
 
         SettingsSection(
             title = stringResource(R.string.colors_title),
             description = stringResource(R.string.colors_description)
         ) {
-            SettingsChoice(
-                label = stringResource(R.string.colors_androvanta),
-                selected = accentPalette == AccentPalette.ANDROVANTA,
-                onClick = { onAccentPaletteChanged(AccentPalette.ANDROVANTA) }
-            )
-            SettingsChoice(
-                label = stringResource(R.string.colors_colorful),
-                selected = accentPalette == AccentPalette.COLORFUL,
-                onClick = { onAccentPaletteChanged(AccentPalette.COLORFUL) }
-            )
-            SettingsChoice(
-                label = stringResource(R.string.colors_material_you),
-                selected = accentPalette == AccentPalette.MATERIAL_YOU,
-                onClick = { onAccentPaletteChanged(AccentPalette.MATERIAL_YOU) }
+            SettingsChoice(stringResource(R.string.colors_androvanta), accentPalette == AccentPalette.ANDROVANTA) { onAccentPaletteChanged(AccentPalette.ANDROVANTA) }
+            SettingsChoice(stringResource(R.string.colors_colorful), accentPalette == AccentPalette.COLORFUL) { onAccentPaletteChanged(AccentPalette.COLORFUL) }
+            SettingsChoice(stringResource(R.string.colors_material_you), accentPalette == AccentPalette.MATERIAL_YOU) { onAccentPaletteChanged(AccentPalette.MATERIAL_YOU) }
+            SettingsChoice(stringResource(R.string.colors_custom), accentPalette == AccentPalette.CUSTOM) { onAccentPaletteChanged(AccentPalette.CUSTOM) }
+        }
+
+        if (accentPalette == AccentPalette.CUSTOM) {
+            CustomPaletteEditor(
+                palette = customPalette,
+                onApply = onCustomPaletteChanged
             )
         }
 
         if (accentPalette == AccentPalette.MATERIAL_YOU && Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
-            Text(
-                stringResource(R.string.material_you_unavailable),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodySmall
-            )
+            Text(stringResource(R.string.material_you_unavailable), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
         }
 
         HorizontalDivider()
-        Text(
-            stringResource(R.string.settings_footer),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodySmall
-        )
+        Text(stringResource(R.string.settings_footer), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+private fun CustomPaletteEditor(
+    palette: com.d1spell.androvanta.ui.CustomPaletteHex,
+    onApply: (com.d1spell.androvanta.ui.CustomPaletteHex) -> Unit
+) {
+    var primary by remember(palette) { mutableStateOf(palette.primary) }
+    var secondary by remember(palette) { mutableStateOf(palette.secondary) }
+    var tertiary by remember(palette) { mutableStateOf(palette.tertiary) }
+    var background by remember(palette) { mutableStateOf(palette.background) }
+    var surface by remember(palette) { mutableStateOf(palette.surface) }
+    var invalid by remember { mutableStateOf(false) }
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.custom_palette_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.custom_palette_description), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        OutlinedTextField(primary, { primary = it; invalid = false }, label = { Text(stringResource(R.string.hex_primary)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(secondary, { secondary = it; invalid = false }, label = { Text(stringResource(R.string.hex_secondary)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(tertiary, { tertiary = it; invalid = false }, label = { Text(stringResource(R.string.hex_tertiary)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(background, { background = it; invalid = false }, label = { Text(stringResource(R.string.hex_background)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(surface, { surface = it; invalid = false }, label = { Text(stringResource(R.string.hex_surface)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        if (invalid) {
+            Text(stringResource(R.string.hex_invalid), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        }
+        Button(
+            onClick = {
+                val value = com.d1spell.androvanta.ui.CustomPaletteHex(
+                    primary = primary.trim(),
+                    secondary = secondary.trim(),
+                    tertiary = tertiary.trim(),
+                    background = background.trim(),
+                    surface = surface.trim()
+                )
+                if (value.isValid()) {
+                    invalid = false
+                    onApply(value)
+                } else {
+                    invalid = true
+                }
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text(stringResource(R.string.apply_custom_palette)) }
     }
 }
 
