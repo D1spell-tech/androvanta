@@ -558,19 +558,21 @@ private fun OverviewScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Button(onClick = onConnectShizuku, modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        stringResource(
-                            if (accessState.shizukuRunning && !accessState.shizukuPermission) R.string.grant_shizuku_permission
-                            else R.string.connect_shizuku
+                if (!accessState.privileged) {
+                    Button(onClick = onConnectShizuku, modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            stringResource(
+                                if (accessState.shizukuRunning && !accessState.shizukuPermission) R.string.grant_shizuku_permission
+                                else R.string.connect_shizuku
+                            )
                         )
-                    )
-                }
-                OutlinedButton(onClick = onRequestRoot, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.request_root_access))
-                }
-                TextButton(onClick = onRefreshAccess, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.refresh_access_status))
+                    }
+                    OutlinedButton(onClick = onRequestRoot, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.request_root_access))
+                    }
+                    TextButton(onClick = onRefreshAccess, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.refresh_access_status))
+                    }
                 }
                 Text(
                     stringResource(R.string.access_shizuku_note),
