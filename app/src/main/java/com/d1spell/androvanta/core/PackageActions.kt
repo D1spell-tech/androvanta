@@ -16,7 +16,7 @@ object PackageActions {
         userId: Int = 0
     ): ShellResult {
         require(ShellCommands.isValidPackageName(packageName))
-        require(packageName !in protectedPackages) { "Protected system package cannot be changed." }
+        require(!PackageClassification.isProtected(packageName)) { "Protected system package cannot be changed." }
         val command = if (enabled) {
             ShellCommands.enablePackage(packageName, userId)
         } else {
@@ -72,17 +72,4 @@ object PackageActions {
         return shell.run(command)
     }
 
-    private val protectedPackages = setOf(
-        "android",
-        "com.android.systemui",
-        "com.android.settings",
-        "com.android.phone",
-        "com.android.shell",
-        "com.android.permissioncontroller",
-        "com.google.android.permissioncontroller",
-        "com.android.providers.telephony",
-        "com.android.server.telecom",
-        "com.google.android.gms",
-        "com.google.android.gsf"
-    )
 }
