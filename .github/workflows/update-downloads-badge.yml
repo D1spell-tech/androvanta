@@ -41,7 +41,11 @@ jobs:
           latest_release="$(gh api "repos/${GITHUB_REPOSITORY}/releases/latest" --jq .tag_name)"
           [[ "$latest_release" =~ ^[A-Za-z0-9._+-]+$ ]]
 
-          downloads="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/releases?per_page=100" --jq '.[].assets[].download_count' | awk '{ total += $1 } END { printf "%.0f", total }')"
+          live_downloads="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/releases?per_page=100" --jq '.[].assets[].download_count' | awk '{ total += $1 } END { printf "%.0f", total }')"
+          baseline="$(cat .github/release-downloads-baseline.txt)"
+          [[ "$live_downloads" =~ ^[0-9]+$ ]]
+          [[ "$baseline" =~ ^[0-9]+$ ]]
+          downloads="$((live_downloads + baseline))"
           [[ "$downloads" =~ ^[0-9]+$ ]]
 
           echo "latest_release=$latest_release" >> "$GITHUB_OUTPUT"

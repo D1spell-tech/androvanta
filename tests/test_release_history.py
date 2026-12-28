@@ -68,6 +68,13 @@ class ReleaseOrderingTests(unittest.TestCase):
             [item["tag_name"] for item in ordered],
         )
 
+    def test_download_totals_include_every_asset(self) -> None:
+        releases = [
+            {"assets": [{"download_count": 6}, {"download_count": 1}]},
+            {"assets": [{"download_count": 7}, {"download_count": None}]},
+        ]
+        self.assertEqual(14, RELEASE_HISTORY.total_download_count(releases))
+
     def test_publication_timestamp_falls_back_to_created_at(self) -> None:
         older = release("v0.1.0+10", "2026-12-27T17:00:00Z")
         fallback = {"tag_name": "v0.1.0+11", "created_at": "2026-12-27T18:00:00Z"}

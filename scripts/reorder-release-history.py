@@ -4,10 +4,13 @@
 Order: published_at descending, then SemVer precedence and numeric +BUILD.
 All assets are downloaded and verified before any release record is deleted.
 Git tags are never deleted. Original publication timestamps are recorded in notes
-because GitHub does not allow restoring the original published_at value.
+because GitHub does not allow restoring the original published_at value. Since
+GitHub resets per-asset download counters when a release record is recreated, the
+historical total is added to a repository baseline used by the cumulative README badge.
 """
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import os
@@ -176,6 +179,41 @@ def release_exists(tag: str) -> bool:
     ).returncode == 0
 
 
+def total_download_count(releases: list[dict[str, Any]]) -> int:
+    return sum(
+        int(asset.get("download_count") or 0)
+        for release in releases
+        for asset in release.get("assets") or []
+    )
+
+
+def update_download_baseline(increment: int) -> int:
+    if increment <= 0:
+        return 0
+    path = f"repos/{REPOSITORY}/contents/.github/release-downloads-baseline.txt"
+    current_file = json.loads(gh("api", path))
+    encoded = current_file.get("content", "")
+    current = int(base64.b64decode(encoded).decode("utf-8").strip() or "0")
+    updated = current + increment
+    content = base64.b64encode(f"{updated}\n".encode("utf-8")).decode("ascii")
+    gh(
+        "api",
+        "--method",
+        "PUT",
+        path,
+        "-f",
+        "message=Preserve cumulative download count across release reordering",
+        "-f",
+        f"content={content}",
+        "-f",
+        f"sha={current_file['sha']}",
+        "-f",
+        "branch=main",
+    )
+    print(f"Preserved {increment} historical asset downloads; cumulative baseline is now {updated}.")
+    return updated
+
+
 def main() -> int:
     payload = gh(
         "api",
@@ -195,6 +233,7 @@ def main() -> int:
         return 0
 
     newest_first = sort_releases(stable)
+    original_download_total = total_download_count(stable)
     expected_order = [item["tag_name"] for item in newest_first]
     current_order = [item["tag_name"] for item in stable]
     if current_order == expected_order:
@@ -236,6 +275,14 @@ def main() -> int:
                         recreate(release, files_by_tag[tag], latest=(tag == latest_tag))
                     except Exception as recovery_error:
                         print(f"Could not restore {tag}: {recovery_error}", file=sys.stderr)
+            reset_downloads = total_download_count(
+                [release for release in stable if release["tag_name"] in deleted]
+            )
+            if reset_downloads:
+                try:
+                    update_download_baseline(reset_downloads)
+                except Exception as baseline_error:
+                    print(f"Could not preserve cumulative download badge baseline: {baseline_error}", file=sys.stderr)
             raise
 
     verification = gh(
@@ -249,6 +296,7 @@ def main() -> int:
     actual = json.loads(verification)
     if actual[:len(expected_order)] != expected_order:
         raise RuntimeError(f"GitHub release order verification failed: {actual}")
+    update_download_baseline(original_download_total)
     print("Stable GitHub Releases now match the former in-app order: publication time descending, then SemVer/build.")
     return 0
 

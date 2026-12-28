@@ -3,6 +3,8 @@ name: Android CI and Release
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - ".github/release-downloads-baseline.txt"
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -246,12 +248,15 @@ jobs:
           echo "Latest release: $ACTUAL_TAG"
           test "$ACTUAL_TAG" = "$RELEASE_TAG"
 
-          if ! gh api --method POST "repos/$GITHUB_REPOSITORY/dispatches" -f event_type=refresh-downloads-badge; then
-            echo "::warning::Could not trigger downloads badge refresh; the scheduled workflow will retry."
-          fi
-
-
       - name: Normalize stable GitHub release history
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/reorder-release-history.py
+
+      - name: Refresh download badge after release history normalization
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh api --method POST "repos/$GITHUB_REPOSITORY/dispatches" -f event_type=refresh-downloads-badge; then
+            echo "::warning::Could not trigger downloads badge refresh; the scheduled workflow will retry."
+          fi
