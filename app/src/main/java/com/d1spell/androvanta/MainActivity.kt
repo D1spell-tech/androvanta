@@ -594,34 +594,76 @@ private fun OverviewScreen(
     }
 }
 
+private enum class PackageStatusFilter { ALL, ENABLED, DISABLED }
+private enum class UadListFilter { ALL, OEM, GOOGLE, AOSP, CARRIER, MISC }
+private enum class UadRiskFilter { ALL, RECOMMENDED, ADVANCED, EXPERT, UNSAFE }
+
 @Composable
 private fun PackagesScreen(
     modifier: Modifier = Modifier,
     apps: List<InstalledApp>,
     isScanning: Boolean,
     error: Int?,
-    onScan: () -> Unit
+    privileged: Boolean,
+    onScan: () -> Unit,
+    onSetEnabled: (InstalledApp, Boolean) -> Unit,
+    onUninstallForUser: (InstalledApp) -> Unit,
+    onSetPermission: (InstalledApp, PackagePermission, Boolean) -> Unit
 ) {
     var search by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf(PackageFilter.ALL.name) }
-    val selectedFilter = PackageFilter.entries.firstOrNull { it.name == filter } ?: PackageFilter.ALL
+    var status by rememberSaveable { mutableStateOf(PackageStatusFilter.ALL.name) }
+    var catalogue by rememberSaveable { mutableStateOf(UadListFilter.ALL.name) }
+    var risk by rememberSaveable { mutableStateOf(UadRiskFilter.ALL.name) }
+    var selectedPackageName by rememberSaveable { mutableStateOf<String?>(null) }
 
-    val filteredApps = remember(apps, search, selectedFilter) {
+    val selectedFilter = PackageFilter.entries.firstOrNull { it.name == filter } ?: PackageFilter.ALL
+    val selectedStatus = PackageStatusFilter.entries.firstOrNull { it.name == status } ?: PackageStatusFilter.ALL
+    val selectedCatalogue = UadListFilter.entries.firstOrNull { it.name == catalogue } ?: UadListFilter.ALL
+    val selectedRisk = UadRiskFilter.entries.firstOrNull { it.name == risk } ?: UadRiskFilter.ALL
+
+    val filteredApps = remember(apps, search, selectedFilter, selectedStatus, selectedCatalogue, selectedRisk) {
         apps.filter { app ->
+            val uad = app.uad
             val matchesSearch = search.isBlank() ||
                 app.label.contains(search, ignoreCase = true) ||
-                app.packageName.contains(search, ignoreCase = true)
-            val matchesFilter = when (selectedFilter) {
+                app.packageName.contains(search, ignoreCase = true) ||
+                uad?.description?.contains(search, ignoreCase = true) == true
+            val matchesClass = when (selectedFilter) {
                 PackageFilter.ALL -> true
                 PackageFilter.USER -> app.classification == PackageClass.USER
                 PackageFilter.SYSTEM -> app.classification == PackageClass.SYSTEM
                 PackageFilter.PROTECTED -> app.classification == PackageClass.PROTECTED
             }
-            matchesSearch && matchesFilter
+            val matchesStatus = when (selectedStatus) {
+                PackageStatusFilter.ALL -> true
+                PackageStatusFilter.ENABLED -> app.enabled
+                PackageStatusFilter.DISABLED -> !app.enabled
+            }
+            val matchesCatalogue = when (selectedCatalogue) {
+                UadListFilter.ALL -> true
+                UadListFilter.OEM -> uad?.listCode == "o"
+                UadListFilter.GOOGLE -> uad?.listCode == "g"
+                UadListFilter.AOSP -> uad?.listCode == "a"
+                UadListFilter.CARRIER -> uad?.listCode == "c"
+                UadListFilter.MISC -> uad?.listCode == "m"
+            }
+            val matchesRisk = when (selectedRisk) {
+                UadRiskFilter.ALL -> true
+                UadRiskFilter.RECOMMENDED -> uad?.removalCode == "r"
+                UadRiskFilter.ADVANCED -> uad?.removalCode == "a"
+                UadRiskFilter.EXPERT -> uad?.removalCode == "e"
+                UadRiskFilter.UNSAFE -> uad?.removalCode == "u"
+            }
+            matchesSearch && matchesClass && matchesStatus && matchesCatalogue && matchesRisk
         }
     }
 
-    Column(modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 10.dp)) {
+    val selectedApp = apps.firstOrNull { it.packageName == selectedPackageName }
+    Column(
+        modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
         OutlinedTextField(
             value = search,
             onValueChange = { search = it },
@@ -629,19 +671,11 @@ private fun PackagesScreen(
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
+
         Row(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            modifier = Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 2.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            PackageFilter.entries.forEach { item ->
-                FilterChip(
-                    selected = selectedFilter == item,
-                    onClick = { filter = item.name },
-                    label = { Text(stringResource(item.labelResource())) }
-                )
-            }
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 pluralStringResource(R.plurals.packages_count, filteredApps.size, filteredApps.size),
                 style = MaterialTheme.typography.labelMedium,
@@ -651,33 +685,115 @@ private fun PackagesScreen(
             if (isScanning) {
                 CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
             } else {
-                Button(onClick = onScan) { Text(stringResource(R.string.rescan)) }
-            }
-        }
-        if (error != null) {
-            Text(stringResource(error), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(vertical = 8.dp))
-        }
-        if (filteredApps.isEmpty() && !isScanning) {
-            Column(
-                Modifier.fillMaxWidth().padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(stringResource(R.string.no_matching_packages), fontWeight = FontWeight.SemiBold)
-                Text(
-                    stringResource(R.string.try_another_search),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        } else {
-            LazyColumn(
-                contentPadding = PaddingValues(bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                items(filteredApps, key = { it.packageName }) { app ->
-                    PackageRow(app)
+                TextButton(onClick = onScan, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)) {
+                    Text(stringResource(R.string.rescan))
                 }
             }
         }
+
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(vertical = 1.dp)) {
+            items(PackageFilter.entries) { item ->
+                FilterChip(
+                    selected = selectedFilter == item,
+                    onClick = { filter = item.name },
+                    label = { Text(stringResource(item.labelResource())) }
+                )
+            }
+        }
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(vertical = 1.dp)) {
+            items(PackageStatusFilter.entries) { item ->
+                FilterChip(
+                    selected = selectedStatus == item,
+                    onClick = { status = item.name },
+                    label = {
+                        Text(
+                            stringResource(
+                                when (item) {
+                                    PackageStatusFilter.ALL -> R.string.filter_all_status
+                                    PackageStatusFilter.ENABLED -> R.string.filter_enabled
+                                    PackageStatusFilter.DISABLED -> R.string.filter_disabled
+                                }
+                            )
+                        )
+                    }
+                )
+            }
+            item {
+                FilterChip(
+                    selected = selectedCatalogue != UadListFilter.ALL,
+                    onClick = { catalogue = if (selectedCatalogue == UadListFilter.ALL) UadListFilter.OEM.name else UadListFilter.ALL.name },
+                    label = { Text(stringResource(R.string.filter_uad_catalogue)) }
+                )
+            }
+            items(UadListFilter.entries.drop(1)) { item ->
+                FilterChip(
+                    selected = selectedCatalogue == item,
+                    onClick = { catalogue = item.name },
+                    label = {
+                        Text(stringResource(when (item) {
+                            UadListFilter.OEM -> R.string.uad_oem
+                            UadListFilter.GOOGLE -> R.string.uad_google
+                            UadListFilter.AOSP -> R.string.uad_aosp
+                            UadListFilter.CARRIER -> R.string.uad_carrier
+                            UadListFilter.MISC -> R.string.uad_misc
+                            UadListFilter.ALL -> R.string.filter_all
+                        }))
+                    }
+                )
+            }
+        }
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(vertical = 1.dp)) {
+            items(UadRiskFilter.entries) { item ->
+                FilterChip(
+                    selected = selectedRisk == item,
+                    onClick = { risk = item.name },
+                    label = {
+                        Text(stringResource(when (item) {
+                            UadRiskFilter.ALL -> R.string.filter_all_risks
+                            UadRiskFilter.RECOMMENDED -> R.string.uad_recommended
+                            UadRiskFilter.ADVANCED -> R.string.uad_advanced
+                            UadRiskFilter.EXPERT -> R.string.uad_expert
+                            UadRiskFilter.UNSAFE -> R.string.uad_unsafe
+                        }))
+                    }
+                )
+            }
+        }
+
+        if (error != null) {
+            Text(stringResource(error), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(vertical = 4.dp))
+        }
+        if (filteredApps.isEmpty() && !isScanning) {
+            Column(
+                Modifier.fillMaxWidth().weight(1f),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(stringResource(R.string.no_matching_packages), fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.try_another_search), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                items(filteredApps, key = { it.packageName }) { app ->
+                    PackageRow(app = app, onClick = { selectedPackageName = app.packageName })
+                }
+            }
+        }
+    }
+
+    selectedApp?.let { app ->
+        PackageDetailDialog(
+            app = app,
+            privileged = privileged,
+            onDismiss = { selectedPackageName = null },
+            onSetEnabled = { enabled -> onSetEnabled(app, enabled) },
+            onUninstallForUser = { onUninstallForUser(app) },
+            onSetPermission = { permission, grant -> onSetPermission(app, permission, grant) }
+        )
     }
 }
 
@@ -689,40 +805,237 @@ private fun PackageFilter.labelResource(): Int = when (this) {
 }
 
 @Composable
-private fun PackageRow(app: InstalledApp) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(5.dp)
+private fun PackageRow(app: InstalledApp, onClick: () -> Unit) {
+    Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+        Row(
+            Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            if (app.icon != null) {
+                Image(
+                    bitmap = app.icon.asImageBitmap(),
+                    contentDescription = app.label,
+                    modifier = Modifier.size(42.dp)
+                )
+            } else {
+                Icon(Icons.Filled.Android, contentDescription = null, modifier = Modifier.size(42.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(
                     app.label,
-                    modifier = Modifier.weight(1f),
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                Text(
+                    app.packageName,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                val stateResource = when {
+                    app.isSystem && app.enabled -> R.string.package_enabled_system
+                    app.isSystem -> R.string.package_disabled_system
+                    app.enabled -> R.string.package_enabled_user
+                    else -> R.string.package_disabled_user
+                }
+                Text(stringResource(stateResource), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 ClassificationPill(app.classification)
+                if (app.uad != null) {
+                    Text(
+                        stringResource(R.string.uad_data_available),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
             }
-            Text(
-                app.packageName,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            val stateResource = when {
-                app.isSystem && app.enabled -> R.string.package_enabled_system
-                app.isSystem -> R.string.package_disabled_system
-                app.enabled -> R.string.package_enabled_user
-                else -> R.string.package_disabled_user
-            }
-            Text(
-                stringResource(stateResource),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Icon(Icons.Filled.ArrowForwardIos, contentDescription = stringResource(R.string.package_details), modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
+}
+
+@Composable
+private fun PackageDetailDialog(
+    app: InstalledApp,
+    privileged: Boolean,
+    onDismiss: () -> Unit,
+    onSetEnabled: (Boolean) -> Unit,
+    onUninstallForUser: () -> Unit,
+    onSetPermission: (PackagePermission, Boolean) -> Unit
+) {
+    var pendingAction by remember(app.packageName) { mutableStateOf<String?>(null) }
+    var showActionConfirm by remember(app.packageName) { mutableStateOf(false) }
+    val context = LocalContext.current
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (app.icon != null) {
+                    Image(bitmap = app.icon.asImageBitmap(), contentDescription = null, modifier = Modifier.size(36.dp))
+                }
+                Text(app.label, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+        },
+        text = {
+            Column(
+                Modifier.fillMaxWidth().heightIn(max = 540.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(9.dp)
+            ) {
+                Text(app.packageName, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    ClassificationPill(app.classification)
+                    Text(
+                        stringResource(if (app.enabled) R.string.package_state_enabled else R.string.package_state_disabled),
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                }
+                HorizontalDivider()
+                Text(stringResource(R.string.package_description), fontWeight = FontWeight.SemiBold)
+                Text(
+                    app.uad?.description ?: stringResource(R.string.uad_description_unavailable),
+                    style = MaterialTheme.typography.bodySmall
+                )
+                app.uad?.let { entry ->
+                    Text(
+                        stringResource(
+                            R.string.uad_metadata,
+                            uadListLabel(entry.listCode),
+                            uadRemovalLabel(entry.removalCode)
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (entry.dependencies.isNotEmpty()) {
+                        Text(stringResource(R.string.uad_dependencies, entry.dependencies.joinToString()))
+                    }
+                    if (entry.neededBy.isNotEmpty()) {
+                        Text(stringResource(R.string.uad_needed_by, entry.neededBy.joinToString()))
+                    }
+                    Text(stringResource(R.string.uad_data_note), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+
+                HorizontalDivider()
+                Text(stringResource(R.string.package_actions_title), fontWeight = FontWeight.SemiBold)
+                if (privileged) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = {
+                                pendingAction = if (app.enabled) "disable" else "enable"
+                                showActionConfirm = true
+                            },
+                            enabled = app.classification != PackageClass.PROTECTED,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(stringResource(if (app.enabled) R.string.disable_package else R.string.enable_package))
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                pendingAction = "uninstall"
+                                showActionConfirm = true
+                            },
+                            enabled = app.classification != PackageClass.PROTECTED,
+                            modifier = Modifier.weight(1f)
+                        ) { Text(stringResource(R.string.uninstall_for_user)) }
+                    }
+                    if (app.classification == PackageClass.PROTECTED) {
+                        Text(stringResource(R.string.protected_package_action_blocked), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+                    }
+                } else {
+                    Text(stringResource(R.string.package_actions_need_access), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                OutlinedButton(
+                    onClick = {
+                        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", app.packageName, null))
+                        runCatching { context.startActivity(intent) }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(stringResource(R.string.open_android_app_info)) }
+
+                HorizontalDivider()
+                Text(stringResource(R.string.package_permissions_title), fontWeight = FontWeight.SemiBold)
+                if (app.permissions.isEmpty()) {
+                    Text(stringResource(R.string.no_declared_permissions), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } else {
+                    app.permissions.forEach { permission ->
+                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(permission.name, style = MaterialTheme.typography.labelSmall)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    stringResource(if (permission.granted) R.string.permission_granted else R.string.permission_not_granted),
+                                    modifier = Modifier.weight(1f),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                if (permission.dangerous && privileged && app.classification != PackageClass.PROTECTED) {
+                                    TextButton(onClick = { onSetPermission(permission, !permission.granted) }) {
+                                        Text(stringResource(if (permission.granted) R.string.revoke_permission else R.string.grant_permission))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                if (!privileged) {
+                    Text(stringResource(R.string.permission_actions_need_access), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) }
+        }
+    )
+
+    if (showActionConfirm && pendingAction != null) {
+        val action = pendingAction
+        AlertDialog(
+            onDismissRequest = { showActionConfirm = false },
+            title = { Text(stringResource(R.string.confirm_package_action)) },
+            text = {
+                Text(
+                    when (action) {
+                        "disable" -> stringResource(R.string.confirm_disable_package, app.label)
+                        "enable" -> stringResource(R.string.confirm_enable_package, app.label)
+                        else -> stringResource(R.string.confirm_uninstall_package, app.label)
+                    }
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showActionConfirm = false
+                    when (action) {
+                        "disable" -> onSetEnabled(false)
+                        "enable" -> onSetEnabled(true)
+                        "uninstall" -> onUninstallForUser()
+                    }
+                }) { Text(stringResource(R.string.confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showActionConfirm = false }) { Text(stringResource(R.string.cancel)) }
+            }
+        )
+    }
+}
+
+private fun uadListLabel(code: String): String = when (code) {
+    "o" -> "OEM"
+    "g" -> "Google"
+    "a" -> "AOSP"
+    "c" -> "Carrier"
+    "m" -> "Misc"
+    else -> "Unknown"
+}
+
+private fun uadRemovalLabel(code: String): String = when (code) {
+    "r" -> "Recommended"
+    "a" -> "Advanced"
+    "e" -> "Expert"
+    "u" -> "Unsafe"
+    else -> "Unclassified"
 }
 
 @Composable
