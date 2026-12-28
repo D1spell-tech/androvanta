@@ -10,7 +10,9 @@ enum class TuningToggle(val preferenceKey: String, val namespace: String) {
     MOBILE_DATA_ALWAYS_ON("mobile_data_always_on", "global"),
     WIFI_SCAN_ALWAYS_ENABLED("wifi_scan_always_enabled", "global"),
     BLE_SCAN_ALWAYS_ENABLED("ble_scan_always_enabled", "global"),
-    HIGH_CONTRAST_TEXT("high_text_contrast_enabled", "secure")
+    HIGH_CONTRAST_TEXT("high_text_contrast_enabled", "secure"),
+    DISABLE_HW_OVERLAYS("disable_hw_overlays", "global"),
+    ALWAYS_FINISH_ACTIVITIES("always_finish_activities", "global")
 }
 
 enum class MaintenanceAction {
