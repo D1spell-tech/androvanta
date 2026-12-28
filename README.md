@@ -35,23 +35,27 @@ AndroVanta is an Android diagnostics, debloating and system-tuning project. It i
 - Restore verifies the resulting package, AppOps and settings state and returns a non-zero exit code if restoration is incomplete.
 - Dry-run mode and selected reversible settings, including optional Private DNS and mobile-data-always-on control.
 
-The Android app provides a read-only package inventory and root-access check, plus a narrow root-only tuning engine. Its Balanced, Battery and Performance profiles can change the three global UI animation scales and Android Battery Saver; each changed value is saved before the first write and read back for verification. A Restore action returns the saved values. The app does not modify packages, kernel parameters, CPU/GPU clocks, voltage or thermal limits. The existing CLI remains available; its package apply profile is still limited to Xiaomi 14T / HyperOS 3 / Android 16.
+The Android app now supports standard package inspection plus privileged actions through Root or Shizuku (ADB-shell level, UID 2000; UID 0 when Shizuku itself is started as root). The Shizuku transport uses a UserService backend and a remote-process fallback. Package actions include disable / enable and uninstall-for-current-user, with a shared protected-package guard; dangerous runtime permissions can be reviewed and changed separately. Package details show installed app icons, declared permissions, dependencies and offline UAD-ng descriptions. Filters cover app type, enabled state, UAD-ng catalogue group and upstream removal class.
+
+The Tuning screen offers Balanced, Battery and Performance profiles, individual animation/Battery Saver controls, experimental Android settings (window blur, mobile-data-always-on, Wi-Fi/Bluetooth scanning, high-contrast text and display refresh-rate lock), plus one-time cache / storage / ART maintenance actions. Persistent settings save their original values, apply from a fixed allowlist and verify by reading back; the Restore action returns saved settings where supported. Maintenance jobs are explicitly marked non-reversible. No CPU/GPU clocks, voltage tables, thermal limits or arbitrary sysfs paths are changed. The History tab shows public GitHub releases sorted newest-first by publication timestamp, with numeric version/build ordering as a tie-breaker; privileged users also see the local tuning restore summary.
+
+The Android app uses network access only to fetch public release metadata from GitHub. Package inventory, icons, permissions and UAD-ng descriptions are processed locally; package lists are not uploaded. The existing CLI remains available; its package apply profile is still limited to Xiaomi 14T / HyperOS 3 / Android 16.
 
 The project does **not** flash firmware, unlock the bootloader, write partitions or use Fastboot.
 
 ## Android app foundation (0.1.0)
 
-The Android app has an original five-section interface:
+The Android app has five main sections:
 
-- **Overview:** marketing device name when exposed by the firmware, model, codename, Android release and SDK level; read-only root access check.
-- **Packages:** installed package inventory, search and conservative User / System / Protected filters.
-- **Tuning:** working Balanced / Battery / Performance profiles, individual animation-scale and Battery Saver controls, root-gated apply, read-back verification and original-value restore.
-- **History:** active profile and availability of a local restore point.
-- **Settings:** English / Russian / system language, System / Light / Dark / AMOLED theme, and AndroVanta / Colorful / Material You accent palettes.
+- **Overview:** device identity and separate Root / Shizuku access status, including the active UID level.
+- **Packages:** app icons, search, filters for User / System / Protected, enabled state, UAD-ng catalogue and removal class; tap a package for its description, dependencies, permissions and supported actions.
+- **Tuning:** reversible settings and profiles through the available privileged shell, plus separately confirmed maintenance jobs that cannot be fully undone.
+- **History:** stable GitHub Releases sorted by publication time and semantic version/build, available without root; the local tuning restore summary appears when privileged access is available.
+- **Settings:** English / Russian / system language, System / Light / Dark / AMOLED theme, preset palettes and a custom palette with editable `#RRGGBB` fields.
 
 Language and appearance choices are stored locally on the device. Material You uses Android dynamic wallpaper colors on Android 12 (API 31) and later; older versions fall back to the AndroVanta palette. The app icon is an adaptive vector mark built around an angular AndroVanta “A” and an upward accent.
 
-Package inventory and root detection remain read-only. Tuning is deliberately limited to an allowlist of Android settings: the three global animation scales and the standard Battery Saver state. Every touched value is snapshotted locally before modification and verified after writing. A root-capable app must not expose generic shell execution or unreviewed kernel writes.
+Package inspection and UAD-ng lookup run locally. Package mutations are limited to validated Package Manager operations and are blocked for packages in the shared protected list. Shizuku shell access is not misrepresented as root: the app shows the UID and uses only commands supported by the active access tier. Persistent tuning values are limited to an explicit settings allowlist, snapshotted before the first modification and read back after writing. Cache trim, storage maintenance and dex optimisation are separate opt-in jobs because their effects cannot be fully rolled back. The app does not expose a user-entered generic shell, arbitrary kernel writes, clock/voltage changes or thermal-limit changes.
 
 Build and release instructions are in [docs/RELEASING.md](docs/RELEASING.md). Every successful push to `main` (and a manual run against `main`) publishes a new stable GitHub Release after lint, JVM tests and the universal APK build pass. The workflow signs the APK with the project's persistent release keystore, verifies the signature and attaches a SHA-256 checksum. The first release requires the four signing secrets described below.
 
@@ -259,13 +263,13 @@ See [FUNDING.md](FUNDING.md) for cryptocurrency contribution addresses and trans
 
 AndroVanta is independently implemented. Its direction is informed by the projects documented in [docs/INSPIRATION.md](docs/INSPIRATION.md), including [Universal Android Tune-Up](https://github.com/t8ja/universal-android-tuneup), [Prune](https://github.com/cyb3rl00m/prune-debloater) and [D-bloater](https://github.com/zennnez/D-bloater). We study their capability probing, reviewable plans, reversible execution and package-management UX; no D-bloater code or assets are copied. The current inspiration and license notes are recorded separately.
 
-The curated package catalogue was cross-checked against the package dataset from [Universal Android Debloater Next Generation (UAD-ng)](https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation), specifically [`resources/assets/uad_lists.json`](https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation/blob/61fda8ba7b07aff0fb1351e705455ae3961fb868/resources/assets/uad_lists.json) at pinned commit [`61fda8b`](https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation/commit/61fda8ba7b07aff0fb1351e705455ae3961fb868) (2026-11-21). At that revision, 21 of the 28 package identifiers in the current AndroVanta TSV are present in the upstream dataset; the remaining entries are profile-specific additions or aliases not found in that snapshot. UAD-ng is a reference for package data, not a runtime dependency, and AndroVanta does not ship the UAD-ng application.
+The Android app bundles 5,349 compact package-description entries derived from the official UAD-ng [`resources/assets/uad_lists.json`](https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation/blob/3ad76093ac019a39a71a0bb36c34fcd348031762/resources/assets/uad_lists.json) at pinned commit [`3ad7609`](https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation/commit/3ad76093ac019a39a71a0bb36c34fcd348031762) (2026-12-23). The offline data retains descriptions, catalogue groups, upstream removal classes, dependencies and reverse dependencies. It is not a runtime network dependency and the UAD-ng application is not bundled.
 
 **Important distinction:** UAD-ng's upstream removal labels (`Recommended`, `Advanced`, `Expert`, `Unsafe`) are not the same as AndroVanta's local actions (`safe_to_remove`, `disable_only`, `critical`). The local actions and critical-package guard are AndroVanta policy; a label from UAD-ng is not an instruction to remove a package on this device. The upstream repository declares GPL-3.0; its license text is preserved in [`licenses/UAD-NG-GPL-3.0.txt`](licenses/UAD-NG-GPL-3.0.txt).
 
 ## License
 
-AndroVanta's own code is licensed under the GNU General Public License v3.0 only (`GPL-3.0-only`). See [LICENSE](LICENSE). The upstream UAD-ng dataset is also distributed under GPL-3.0; its original license text is preserved separately in [licenses/UAD-NG-GPL-3.0.txt](licenses/UAD-NG-GPL-3.0.txt).
+AndroVanta's own code is licensed under the GNU General Public License v3.0 only (`GPL-3.0-only`). See [LICENSE](LICENSE). The bundled UAD-ng data and adapted Prune shell transport are GPL-3.0 components; the corresponding license texts are preserved in [licenses/UAD-NG-GPL-3.0.txt](licenses/UAD-NG-GPL-3.0.txt) and [licenses/PRUNE-GPL-3.0.txt](licenses/PRUNE-GPL-3.0.txt). Attribution and data provenance are documented in [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md).
 
 ## Disclaimer
 
