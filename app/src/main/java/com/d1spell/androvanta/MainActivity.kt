@@ -91,6 +91,8 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tune
 import com.d1spell.androvanta.core.DeviceIdentity
+import com.d1spell.androvanta.core.GithubRelease
+import com.d1spell.androvanta.core.GithubReleaseRepository
 import com.d1spell.androvanta.core.InstalledApp
 import com.d1spell.androvanta.core.PackageClass
 import com.d1spell.androvanta.core.PackageInventory
@@ -106,6 +108,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 private enum class Destination {
     OVERVIEW,
@@ -204,6 +208,9 @@ private fun AndroVantaApp(
         mutableStateOf(DeviceIdentity("${Build.MANUFACTURER} ${Build.MODEL}", Build.MODEL, Build.DEVICE))
     }
     var tuningState by remember { mutableStateOf(AccessTuningEngine.savedState(context)) }
+    var releases by remember { mutableStateOf<List<GithubRelease>>(emptyList()) }
+    var isLoadingReleases by remember { mutableStateOf(false) }
+    var releaseError by remember { mutableStateOf<String?>(null) }
     var tuningResult by remember { mutableStateOf<TuningOperationResult?>(null) }
     var maintenanceResult by remember { mutableStateOf<ShellResult?>(null) }
     var isTuningBusy by remember { mutableStateOf(false) }
@@ -223,6 +230,21 @@ private fun AndroVantaApp(
                 scanError = R.string.package_scan_failed
             } finally {
                 isScanning = false
+            }
+        }
+    }
+
+    fun refreshReleaseHistory() {
+        if (isLoadingReleases) return
+        scope.launch {
+            isLoadingReleases = true
+            releaseError = null
+            try {
+                releases = GithubReleaseRepository.load()
+            } catch (error: Exception) {
+                releaseError = error.message ?: "Could not load GitHub releases."
+            } finally {
+                isLoadingReleases = false
             }
         }
     }
@@ -325,19 +347,18 @@ private fun AndroVantaApp(
         scanPackages()
         deviceIdentity = withContext(Dispatchers.IO) { DeviceIdentity.read() }
         accessManager.refresh()
+        refreshReleaseHistory()
     }
 
     val privileged = accessState.privileged
     val visibleDestinations = remember(privileged) {
         Destination.entries.filter {
-            privileged || (it != Destination.TUNING && it != Destination.HISTORY)
+            privileged || it != Destination.TUNING
         }
     }
     val requestedDestination = Destination.entries.firstOrNull { it.name == destination }
         ?: Destination.OVERVIEW
-    val selectedDestination = if (!privileged &&
-        requestedDestination in setOf(Destination.TUNING, Destination.HISTORY)
-    ) Destination.OVERVIEW else requestedDestination
+    val selectedDestination = if (!privileged && requestedDestination == Destination.TUNING) Destination.OVERVIEW else requestedDestination
 
     Scaffold(
         topBar = {
@@ -468,7 +489,15 @@ private fun AndroVantaApp(
             )
             Destination.HISTORY -> HistoryScreen(
                 modifier = Modifier.padding(insets),
-                state = tuningState
+                state = tuningState,
+                accessState = accessState,
+                releases = releases,
+                isLoadingReleases = isLoadingReleases,
+                releaseError = releaseError,
+                onRefreshReleases = ::refreshReleaseHistory,
+                onOpenRelease = { url ->
+                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                }
             )
             Destination.SETTINGS -> SettingsScreen(
                 modifier = Modifier.padding(insets),
@@ -1347,48 +1376,149 @@ private fun DeviceDetail(label: Int, value: String) {
 @Composable
 private fun HistoryScreen(
     modifier: Modifier = Modifier,
-    state: SavedTuningState
+    state: SavedTuningState,
+    accessState: AccessState,
+    releases: List<GithubRelease>,
+    isLoadingReleases: Boolean,
+    releaseError: String?,
+    onRefreshReleases: () -> Unit,
+    onOpenRelease: (String) -> Unit
 ) {
     Column(
-        modifier.fillMaxSize().padding(16.dp),
+        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Text(
-            stringResource(R.string.change_history),
+            stringResource(R.string.release_history_title),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.SemiBold
         )
-        if (state.activeProfile == null && !state.canRestore) {
+        Text(
+            stringResource(R.string.release_history_description),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                stringResource(R.string.no_changes_applied),
+                stringResource(R.string.release_history_count, releases.size),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (isLoadingReleases) {
+                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+            } else {
+                TextButton(onClick = onRefreshReleases) {
+                    Text(stringResource(R.string.refresh_releases))
+                }
+            }
+        }
+        if (releaseError != null) {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(stringResource(R.string.release_history_load_failed), fontWeight = FontWeight.SemiBold)
+                    Text(releaseError, style = MaterialTheme.typography.bodySmall)
+                    TextButton(onClick = onRefreshReleases) {
+                        Text(stringResource(R.string.retry))
+                    }
+                }
+            }
+        } else if (releases.isEmpty() && !isLoadingReleases) {
+            Text(
+                stringResource(R.string.release_history_empty),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         } else {
-            if (state.activeProfile != null) {
-                Text(
-                    stringResource(
-                        R.string.active_profile,
-                        stringResource(profileTitleResource(state.activeProfile))
-                    ),
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-            if (state.canRestore) {
-                Text(
-                    stringResource(R.string.restore_point_available),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+            releases.forEach { release ->
+                Card(
+                    modifier = Modifier.fillMaxWidth().clickable { onOpenRelease(release.htmlUrl) }
+                ) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                release.title,
+                                modifier = Modifier.weight(1f),
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                release.tagName,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        Text(
+                            formatReleaseDate(release),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        if (release.notes.isNotBlank()) {
+                            Text(
+                                release.notes.take(420).let { if (release.notes.length > 420) "$it…" else it },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 5,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Text(
+                            stringResource(R.string.open_release_page),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
             }
         }
-        Card(modifier = Modifier.fillMaxWidth()) {
+
+        if (accessState.privileged) {
+            HorizontalDivider(Modifier.padding(vertical = 8.dp))
             Text(
-                stringResource(R.string.history_description),
-                Modifier.padding(16.dp),
-                style = MaterialTheme.typography.bodySmall
+                stringResource(R.string.change_history),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold
             )
+            if (state.activeProfile == null && !state.canRestore) {
+                Text(
+                    stringResource(R.string.no_changes_applied),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                if (state.activeProfile != null) {
+                    Text(
+                        stringResource(
+                            R.string.active_profile,
+                            stringResource(profileTitleResource(state.activeProfile))
+                        ),
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+                if (state.canRestore) {
+                    Text(
+                        stringResource(R.string.restore_point_available),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    stringResource(R.string.history_description),
+                    Modifier.padding(16.dp),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
         }
     }
 }
+
+private fun formatReleaseDate(release: GithubRelease): String =
+    DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm", Locale.getDefault())
+        .withZone(ZoneId.systemDefault())
+        .format(release.publishedAt)
 
 @Composable
 private fun SettingsScreen(
