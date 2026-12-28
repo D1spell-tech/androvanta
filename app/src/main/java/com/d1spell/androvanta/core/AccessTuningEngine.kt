@@ -172,6 +172,18 @@ object AccessTuningEngine {
         return shell.run(command, timeoutMs = 20 * 60 * 1000L)
     }
 
+    suspend fun readCurrentValues(
+        context: Context,
+        shell: PrivilegedShell,
+        keys: Set<String>
+    ): Map<String, String>? = readValues(context, shell, keys)
+
+    suspend fun applyBatch(
+        context: Context,
+        shell: PrivilegedShell,
+        values: Map<String, String>
+    ): TuningOperationResult = applyTargets(context, shell, "custom", values)
+
     private suspend fun applyTargets(
         context: Context,
         shell: PrivilegedShell,

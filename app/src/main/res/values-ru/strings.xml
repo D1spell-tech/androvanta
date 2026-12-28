@@ -250,4 +250,24 @@
     <string name="hex_selected_field">Выбранный цвет: %1$s</string>
     <string name="hex_value">Значение HEX</string>
     <string name="set_selected_color">Задать цвет</string>
+    <string name="tuning_category_profiles">Профили</string>
+    <string name="tuning_category_animations">Анимации и питание</string>
+    <string name="tuning_category_display">Экран</string>
+    <string name="tuning_category_background">Фоновая активность</string>
+    <string name="tuning_category_advanced">Дополнительно</string>
+    <string name="tuning_category_maintenance">Обслуживание</string>
+    <string name="add_to_change_plan">Добавить в план изменений</string>
+    <string name="pending_changes_count">Ожидает подтверждения: %1$d</string>
+    <string name="clear_change_plan">Очистить</string>
+    <string name="review_changes">Проверить изменения</string>
+    <string name="review_changes_title">Проверка системных изменений</string>
+    <string name="review_changes_description">Проверь текущее значение, новое значение и описание каждого параметра. До подтверждения система не изменяется.</string>
+    <string name="reading_current_values">Чтение текущих настроек Android…</string>
+    <string name="current_values_unavailable">Не удалось прочитать все текущие значения. Изменения не будут применены.</string>
+    <string name="current_value">Сейчас установлено: %1$s</string>
+    <string name="new_value">После изменения: %1$s</string>
+    <string name="experimental_batch_warning">В план входят рискованные экспериментальные настройки. Они могут повлиять на графику, расход батареи или жизненный цикл приложений.</string>
+    <string name="apply_changes">Подтвердить и применить всё</string>
+    <string name="restore_confirm_title">Восстановить исходные настройки?</string>
+    <string name="restore_confirm_description">AndroVanta вернёт значения, сохранённые перед первым изменением. Более поздние ручные изменения этих параметров также могут быть перезаписаны.</string>
 </resources>

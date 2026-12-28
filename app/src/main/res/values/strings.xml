@@ -248,4 +248,24 @@
     <string name="hex_selected_field">Selected colour: %1$s</string>
     <string name="hex_value">HEX value</string>
     <string name="set_selected_color">Set colour</string>
+    <string name="tuning_category_profiles">Profiles</string>
+    <string name="tuning_category_animations">Animations &amp; power</string>
+    <string name="tuning_category_display">Display</string>
+    <string name="tuning_category_background">Background activity</string>
+    <string name="tuning_category_advanced">Advanced</string>
+    <string name="tuning_category_maintenance">Maintenance</string>
+    <string name="add_to_change_plan">Add to change plan</string>
+    <string name="pending_changes_count">Pending changes: %1$d</string>
+    <string name="clear_change_plan">Clear</string>
+    <string name="review_changes">Review changes</string>
+    <string name="review_changes_title">Review system changes</string>
+    <string name="review_changes_description">Check each current value, the requested value and what the setting does. Nothing is changed until you confirm.</string>
+    <string name="reading_current_values">Reading current Android settings…</string>
+    <string name="current_values_unavailable">Could not read all current values. No changes will be applied.</string>
+    <string name="current_value">Currently set: %1$s</string>
+    <string name="new_value">After change: %1$s</string>
+    <string name="experimental_batch_warning">The plan includes risky experimental settings. They can affect graphics, battery use or app lifecycle.</string>
+    <string name="apply_changes">Confirm and apply all</string>
+    <string name="restore_confirm_title">Restore original settings?</string>
+    <string name="restore_confirm_description">AndroVanta will restore the values saved before its first changes. Later manual changes to these settings may also be overwritten.</string>
 </resources>
